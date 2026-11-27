@@ -54,6 +54,7 @@ export default async function PlaylistPage(
         eyebrow={`${playlist.category} · ${playlist.language}`}
         title={playlist.title}
         description={playlist.description ?? undefined}
+        backdropUrl={playlist.coverUrl}
         crumbs={[
           { label: "Audio", href: "/audio" },
           { label: playlist.language, href: hasLanguagePage ? `/audio/${languagePath}` : undefined },
@@ -81,9 +82,10 @@ export default async function PlaylistPage(
       <PlaylistTrackList
         lectures={playlist.lectures}
         playlistId={playlist.id}
+        playlistCoverUrl={playlist.coverUrl}
         initialLectureId={lecture}
       />
-      <TranscriptSearch lectures={playlist.lectures} playlistId={playlist.id} />
+      <TranscriptSearch lectures={playlist.lectures} playlistId={playlist.id} playlistCoverUrl={playlist.coverUrl} />
     </div>
   )
 }

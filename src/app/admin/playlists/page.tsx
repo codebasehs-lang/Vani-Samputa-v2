@@ -13,6 +13,7 @@ export default function AdminPlaylistsPage() {
       <p className="mb-6 max-w-2xl text-sm text-[var(--muted)]">
         Video and audio listing pages group playlists by tags. Editing a lecture&apos;s tags only
         affects that lecture — change a playlist&apos;s tags here to move it between sections.
+        Use Thumbnail to upload an image or set an image URL for a playlist.
       </p>
       <AdminPlaylistsTable />
     </div>

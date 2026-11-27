@@ -70,6 +70,19 @@ app online after deployment so it can receive the update.
 
 ## Getting Started
 
+Playlist thumbnails can be set in Admin → Playlists using an image URL, a
+public path, or a JPEG, PNG, or WebP upload up to 2 MB. Uploaded files are
+stored in `public/playlists/<language>/` with the playlist name and ID in the
+filename; their paths are saved in the database. Clearing the URL removes the
+custom thumbnail. Video playlists then fall back to their first video image.
+Audio playlist covers also appear in the full-screen player when playing from
+the playlist or its transcript search; playlists without a cover keep the
+standard player artwork.
+Uploads require a writable, persistent filesystem shared by all app instances.
+Vercel/serverless deployments do not provide this for `public`; use hosted
+image URLs there instead. Back up uploaded files alongside the database.
+Replacing or clearing a thumbnail does not delete old image files.
+
 The login and registration portrait row displays Gurudeva, Srila Gurudeva,
 and Srila Prabhupada from left to right, beneath the Sri Madhava portrait.
 The brand emblem fits inside its gold ring without zoom cropping, and the

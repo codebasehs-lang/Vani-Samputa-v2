@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { Search, Play } from "lucide-react"
-import { usePlayerStore, type Track } from "@/store/playerStore"
+import { usePlayerStore } from "@/store/playerStore"
+import { lectureToPlaylistTrack } from "@/lib/playlistTrack"
 
 type TranscriptLecture = {
   id: string
@@ -25,19 +26,7 @@ function timestampFromLine(line: string) {
   return match ? Number(match[1]) * 60 + Number(match[2]) : 0
 }
 
-function toTrack(lecture: TranscriptLecture, playlistId: string): Track {
-  return {
-    id: lecture.id,
-    title: lecture.title,
-    url: lecture.mediaType === "AUDIO" ? `/api/audio/${lecture.id}` : lecture.url,
-    mediaType: lecture.mediaType,
-    duration: lecture.duration ?? undefined,
-    thumbnail: lecture.thumbnail ?? undefined,
-    playlistId,
-  }
-}
-
-export function TranscriptSearch({ lectures, playlistId }: { lectures: TranscriptLecture[]; playlistId: string }) {
+export function TranscriptSearch({ lectures, playlistId, playlistCoverUrl }: { lectures: TranscriptLecture[]; playlistId: string; playlistCoverUrl?: string | null }) {
   const [query, setQuery] = useState("")
   const { playPlaylist } = usePlayerStore()
   const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -62,7 +51,7 @@ export function TranscriptSearch({ lectures, playlistId }: { lectures: Transcrip
 
   function selectResult(result: Result) {
     playPlaylist(
-      lectures.map((lecture) => toTrack(lecture, playlistId)),
+      lectures.map((lecture) => lectureToPlaylistTrack(lecture, playlistId, playlistCoverUrl)),
       result.lecture.id,
       result.timestampS,
     )

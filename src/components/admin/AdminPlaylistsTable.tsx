@@ -2,7 +2,9 @@
 
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { PlaylistLectures } from "@/components/admin/PlaylistLectures"
-import { ChevronDown, Trash2, X } from "lucide-react"
+import { LectureThumbnail } from "@/components/LectureThumbnail"
+import { ChevronDown, ImageIcon, ImagePlus, Link2, Trash2, UploadCloud, X } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { Fragment, useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
@@ -11,6 +13,7 @@ type Playlist = {
   title: string
   language: string
   mediaType: string
+  coverUrl: string | null
   categories: { name: string }[]
   _count: { lectures: number }
 }
@@ -25,6 +28,7 @@ export function AdminPlaylistsTable() {
   const [mediaType, setMediaType] = useState("")
   const [category, setCategory] = useState("")
   const [deleting, setDeleting] = useState<Playlist | null>(null)
+  const [editingCover, setEditingCover] = useState<Playlist | null>(null)
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
@@ -258,6 +262,14 @@ export function AdminPlaylistsTable() {
                   <td className="px-4 py-3">
                     <button
                       type="button"
+                      onClick={() => setEditingCover(playlist)}
+                      aria-label={`Edit thumbnail for ${playlist.title}`}
+                      className="mb-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    >
+                      <ImagePlus size={14} /> Thumbnail
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => toggleExpanded(playlist.id)}
                       aria-expanded={expanded.has(playlist.id)}
                       aria-controls={`playlist-lectures-${playlist.id}`}
@@ -290,6 +302,16 @@ export function AdminPlaylistsTable() {
           </tbody>
         </table>
       </div>
+      {editingCover && (
+        <PlaylistCoverEditor
+          playlist={editingCover}
+          onClose={() => setEditingCover(null)}
+          onSaved={(updated) => {
+            setPlaylists((current) => current.map((pl) => pl.id === updated.id ? updated : pl))
+            setEditingCover(null)
+          }}
+        />
+      )}
       <ConfirmDialog
         open={deleting !== null}
         title="Delete playlist and its lectures?"
@@ -303,5 +325,141 @@ export function AdminPlaylistsTable() {
         onCancel={() => { if (!busy) setDeleting(null) }}
       />
     </>
+  )
+}
+
+function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
+  playlist: Playlist
+  onClose: () => void
+  onSaved: (playlist: Playlist) => void
+}) {
+  const router = useRouter()
+  const [url, setUrl] = useState(playlist.coverUrl ?? "")
+  const [image, setImage] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [mode, setMode] = useState<"upload" | "url">("upload")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !busy) onClose()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [busy, onClose])
+
+  function chooseImage(file: File | null) {
+    setError("")
+    if (file && file.size > 2 * 1024 * 1024) {
+      setError("Choose an image no larger than 2 MB.")
+      setImage(null)
+      setPreviewUrl(null)
+      return
+    }
+    setImage(file)
+    setPreviewUrl(file ? URL.createObjectURL(file) : null)
+  }
+
+  async function save() {
+    if (busy) return
+    if (mode === "upload" && !image) {
+      setError("Choose an image to upload.")
+      return
+    }
+    setBusy(true)
+    setError("")
+    try {
+      let response: Response
+      if (mode === "upload" && image) {
+        const form = new FormData()
+        form.set("id", playlist.id)
+        form.set("image", image)
+        response = await fetch("/api/admin/playlists/cover", { method: "POST", body: form })
+      } else {
+        response = await fetch("/api/admin/playlists", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: playlist.id, coverUrl: url.trim() || null }),
+        })
+      }
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error ?? "Could not save the thumbnail.")
+      }
+      const updated: Playlist = await response.json()
+      onSaved(updated)
+      router.refresh()
+      toast.success("Playlist thumbnail updated.")
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not save the thumbnail.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const preview = mode === "upload" ? (previewUrl ?? playlist.coverUrl) : url.trim()
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-3 py-4" role="dialog" aria-modal="true" aria-labelledby="playlist-cover-title">
+      <div className="absolute inset-0 bg-black/40" onClick={() => { if (!busy) onClose() }} aria-hidden="true" />
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+        <div className="flex items-start gap-3 border-b border-[var(--border)] px-5 py-5 sm:px-6">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]"><ImagePlus size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <h2 id="playlist-cover-title" className="text-base font-bold text-[var(--foreground)]">Playlist thumbnail</h2>
+            <p className="mt-1 truncate text-sm text-[var(--muted)]">{playlist.title} · {playlist.language}</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Close thumbnail editor" className="rounded-lg p-2 text-[var(--muted)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5"><X size={18} /></button>
+        </div>
+        <fieldset disabled={busy} className="space-y-5 px-5 py-5 sm:px-6">
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Preview</span>
+              {playlist.coverUrl && <button type="button" onClick={() => { setMode("url"); setUrl(""); setError("") }} className="text-xs font-medium text-red-500 hover:underline">Remove thumbnail</button>}
+            </div>
+            <div className="flex h-36 items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-black/[0.03] dark:bg-white/[0.03]">
+              {preview ? (
+                <LectureThumbnail src={preview} alt="Playlist thumbnail preview" className="h-full w-full object-contain" />
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-[var(--muted)]"><ImageIcon size={28} strokeWidth={1.4} /><span className="text-xs">No custom thumbnail</span></div>
+              )}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Choose image source</p>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.04]">
+              <button type="button" aria-pressed={mode === "upload"} onClick={() => { setMode("upload"); setError("") }} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${mode === "upload" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}><UploadCloud size={16} /> Upload image</button>
+              <button type="button" aria-pressed={mode === "url"} onClick={() => { setMode("url"); setError("") }} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${mode === "url" ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}><Link2 size={16} /> Image URL</button>
+            </div>
+          </div>
+          {mode === "upload" ? (
+            <div>
+              <input id="playlist-cover-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { chooseImage(event.target.files?.[0] ?? null); event.target.value = "" }} className="peer sr-only" />
+              <label htmlFor="playlist-cover-file" className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-[var(--accent)]/50 px-4 py-4 text-center transition-colors hover:bg-[var(--accent)]/5 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)]">
+                <UploadCloud size={21} className="mb-1 text-[var(--accent)]" />
+                <span className="max-w-full truncate text-sm font-semibold text-[var(--foreground)]">{image ? image.name : "Choose an image"}</span>
+                <span className="text-xs text-[var(--muted)]">{image ? "Click to choose a different image" : "JPEG, PNG or WebP · maximum 2 MB"}</span>
+              </label>
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="playlist-cover-url" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">Image URL or public path</label>
+              <input id="playlist-cover-url" type="text" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://example.com/image.jpg" className="admin-input w-full px-3 py-2.5 text-sm" />
+              <p className="mt-2 text-xs text-[var(--muted)]">Use an image URL or a path such as /playlists/cover.jpg. Leave empty to remove the custom thumbnail.</p>
+            </div>
+          )}
+        </fieldset>
+        {error && <p role="alert" className="px-5 pb-4 text-sm text-red-500 sm:px-6">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-[var(--border)] px-5 py-4 sm:px-6">
+          <button type="button" disabled={busy} onClick={onClose} className="rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5">Cancel</button>
+          <button type="button" disabled={busy || (mode === "upload" && !image)} onClick={() => void save()} className="admin-gradient-accent rounded-lg px-4 py-2.5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40">{busy ? "Saving..." : "Save thumbnail"}</button>
+        </div>
+      </div>
+    </div>
   )
 }

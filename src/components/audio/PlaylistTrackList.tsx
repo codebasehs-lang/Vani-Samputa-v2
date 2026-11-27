@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
-import { usePlayerStore, type Track } from "@/store/playerStore"
+import { usePlayerStore } from "@/store/playerStore"
+import { lectureToPlaylistTrack } from "@/lib/playlistTrack"
 import { OfflineDownloadButton } from "@/components/audio/OfflineDownloadButton"
 import { FavoriteButton } from "@/components/FavoriteButton"
 import { ShareButton } from "@/components/ShareButton"
@@ -30,30 +31,24 @@ function formatDuration(s: number | null) {
     : `${m}:${sec.toString().padStart(2, "0")}`
 }
 
-function toTrack(lecture: Lecture, playlistId: string): Track {
-  return {
-    id: lecture.id,
-    title: lecture.title,
-    url: lecture.mediaType === "AUDIO" ? `/api/audio/${lecture.id}` : lecture.url,
-    mediaType: lecture.mediaType,
-    duration: lecture.duration ?? undefined,
-    thumbnail: lecture.thumbnail ?? undefined,
-    playlistId,
-  }
-}
-
 export function PlaylistTrackList({
   lectures,
   playlistId,
+  playlistCoverUrl,
   initialLectureId,
 }: {
   lectures: Lecture[]
   playlistId: string
+  playlistCoverUrl: string | null
   initialLectureId?: string
 }) {
   const { playPlaylist, addToQueue, currentTrack, isPlaying, pause, resume, trackProgress } = usePlayerStore()
   // Progress lives in localStorage; only show it after hydration.
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
+
+  useEffect(() => {
+    usePlayerStore.getState().setPlaylistCover(playlistId, playlistCoverUrl)
+  }, [playlistId, playlistCoverUrl])
 
   useEffect(() => {
     if (!initialLectureId) return
@@ -62,15 +57,15 @@ export function PlaylistTrackList({
 
     const state = usePlayerStore.getState()
     state.playPlaylist(
-      lectures.map((item) => toTrack(item, playlistId)),
+      lectures.map((item) => lectureToPlaylistTrack(item, playlistId, playlistCoverUrl)),
       lecture.id,
       state.currentTrack?.id === lecture.id ? state.positionS : 0,
     )
-  }, [initialLectureId, lectures, playlistId])
+  }, [initialLectureId, lectures, playlistId, playlistCoverUrl])
 
   function playAll() {
     if (!lectures.length) return
-    playPlaylist(lectures.map((lecture) => toTrack(lecture, playlistId)), lectures[0].id)
+    playPlaylist(lectures.map((lecture) => lectureToPlaylistTrack(lecture, playlistId, playlistCoverUrl)), lectures[0].id)
   }
 
   if (lectures.length === 0) {
@@ -98,7 +93,7 @@ export function PlaylistTrackList({
       <div className="track-list">
         {lectures.map((lecture, idx) => {
           const isActive = currentTrack?.id === lecture.id
-          const track = toTrack(lecture, playlistId)
+          const track = lectureToPlaylistTrack(lecture, playlistId, playlistCoverUrl)
           const saved = mounted ? trackProgress[lecture.id] : undefined
           const total = saved?.duration || lecture.duration || 0
           const pct = saved && total ? Math.min(100, (saved.positionS / total) * 100) : 0
@@ -108,7 +103,7 @@ export function PlaylistTrackList({
             <div key={lecture.id} data-active={isActive} className="track-row group">
               <button
                 onClick={() => (isActive ? (isPlaying ? pause() : resume()) : playPlaylist(
-                  lectures.map((item) => toTrack(item, playlistId)),
+                  lectures.map((item) => lectureToPlaylistTrack(item, playlistId, playlistCoverUrl)),
                   lecture.id,
                 ))}
                 aria-label={isActive ? (isPlaying ? "Pause" : "Resume") : `Play ${lecture.title}`}

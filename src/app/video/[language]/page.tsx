@@ -62,8 +62,8 @@ export default async function LanguageVideoPage(
     id: pl.id,
     title: pl.title,
     href: `/video/playlist/${pl.id}${pl.lectures[0] ? `?video=${pl.lectures[0].id}` : ""}`,
-    cover: pl.lectures[0]?.thumbnail || (pl.lectures[0]?.url ? youtubeThumbnailUrl(pl.lectures[0].url) : null),
-    contain: false,
+    cover: pl.coverUrl || pl.lectures[0]?.thumbnail || (pl.lectures[0]?.url ? youtubeThumbnailUrl(pl.lectures[0].url) : null),
+    contain: Boolean(pl.coverUrl),
     count: pl._count.lectures,
     tags: pl.categories.map((c) => c.name),
   }))

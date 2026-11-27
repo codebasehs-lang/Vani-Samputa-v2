@@ -15,6 +15,7 @@ export function PageHeader({
   align = "left",
   icon: Icon,
   media,
+  backdropUrl,
   crumbs,
   meta,
   children,
@@ -26,6 +27,7 @@ export function PageHeader({
   icon?: LucideIcon
   /** Custom artwork (e.g. a playlist cover) shown instead of the icon tile. */
   media?: ReactNode
+  backdropUrl?: string | null
   crumbs?: Crumb[]
   meta?: Meta[]
   children?: ReactNode
@@ -33,6 +35,12 @@ export function PageHeader({
   return (
     <header className="page-hero mb-8" data-align={align}>
       <span className="page-hero-glow" aria-hidden="true" />
+      {backdropUrl && (
+        <span className="page-hero-backdrop" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={backdropUrl} alt="" />
+        </span>
+      )}
       <svg className="page-hero-mandala" viewBox="-100 -100 200 200" aria-hidden="true">
         <circle r="96" />
         <circle r="70" />

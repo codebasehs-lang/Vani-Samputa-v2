@@ -42,7 +42,7 @@ export function RecentlyPlayed() {
                 className="recent-card group"
               >
                 <div className="recent-thumb">
-                  <LectureThumbnail src={track.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  <LectureThumbnail src={track.playlistCoverUrl ?? track.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />
                   <span className="recent-thumb-play" aria-hidden="true">
                     <Play size={14} fill="currentColor" className="ml-0.5" />
                   </span>

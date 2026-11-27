@@ -82,7 +82,7 @@ function TrackInfo({ track, isAudio, isPlaying }: { track: Track; isAudio: boole
   return (
     <>
       <div className="now-thumb">
-        <LectureThumbnail src={track.thumbnail} alt="" className="h-full w-full object-cover" />
+        <LectureThumbnail src={track.playlistCoverUrl ?? track.thumbnail} alt="" className="h-full w-full object-cover" />
         {isPlaying && (
           <span className="now-eq" aria-hidden="true">
             <i /><i /><i /><i />

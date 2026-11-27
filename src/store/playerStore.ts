@@ -9,6 +9,7 @@ export type Track = {
   duration?: number
   thumbnail?: string
   playlistId?: string
+  playlistCoverUrl?: string
 }
 
 type PlayerState = {
@@ -30,6 +31,7 @@ type PlayerState = {
 
   play: (track: Track, positionS?: number) => void
   playPlaylist: (tracks: Track[], trackId: string, positionS?: number) => void
+  setPlaylistCover: (playlistId: string, coverUrl: string | null) => void
   finishTrack: (trackId: string) => void
   pause: () => void
   stop: () => void
@@ -92,6 +94,17 @@ export const usePlayerStore = create<PlayerState>()(
         set({ queue: tracks.slice(index + 1) })
         get().play(tracks[index], positionS)
         if (isCurrent) get().seek(positionS)
+      },
+      setPlaylistCover(playlistId, coverUrl) {
+        const cover = coverUrl || undefined
+        const update = (track: Track) => track.mediaType === "AUDIO" && track.playlistId === playlistId && track.playlistCoverUrl !== cover
+          ? { ...track, playlistCoverUrl: cover }
+          : track
+        set((state) => ({
+          currentTrack: state.currentTrack ? update(state.currentTrack) : null,
+          queue: state.queue.map(update),
+          history: state.history.map(update),
+        }))
       },
       finishTrack(trackId) {
         const state = get()

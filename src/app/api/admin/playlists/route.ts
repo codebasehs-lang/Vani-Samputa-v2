@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { requireAdmin } from "@/lib/adminAuth"
 import { prisma } from "@/lib/prisma"
 import { validateCategories } from "@/lib/categories"
+import { validPlaylistCoverUrl } from "@/lib/playlistCovers"
 
 // Public listing pages (video/[language], audio/[language], homepage) group
 // playlists by Playlist.categories — editing a Lecture's category never changes
@@ -25,20 +26,35 @@ export async function PATCH(req: NextRequest) {
   const guard = await requireAdmin()
   if (guard.response) return guard.response
 
-  const { id, categories } = await req.json() as { id?: string; categories?: string[] }
+  const { id, categories, coverUrl } = await req.json() as { id?: string; categories?: string[]; coverUrl?: string | null }
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 })
 
-  const categoryNames = [...new Set((categories ?? []).map((name) => name.trim()).filter(Boolean))]
-  const missing = await validateCategories(categoryNames)
-  if (missing.length) {
-    return NextResponse.json({ error: `Add these tags first from Admin -> Tags: ${missing.join(", ")}` }, { status: 400 })
+  if (categories === undefined && coverUrl === undefined) {
+    return NextResponse.json({ error: "No changes provided" }, { status: 400 })
+  }
+  if (coverUrl !== undefined && coverUrl !== null && (typeof coverUrl !== "string" || !validPlaylistCoverUrl(coverUrl.trim()))) {
+    return NextResponse.json({ error: "Enter a valid HTTP(S) URL or local image path (up to 255 characters)." }, { status: 400 })
   }
 
+  let categoryNames: string[] | undefined
+  if (categories !== undefined) {
+    if (!Array.isArray(categories) || categories.some((name) => typeof name !== "string")) {
+      return NextResponse.json({ error: "Invalid tags" }, { status: 400 })
+    }
+    categoryNames = [...new Set(categories.map((name) => name.trim()).filter(Boolean))]
+    const missing = await validateCategories(categoryNames)
+    if (missing.length) {
+      return NextResponse.json({ error: `Add these tags first from Admin -> Tags: ${missing.join(", ")}` }, { status: 400 })
+    }
+  }
   const playlist = await prisma.playlist.update({
     where: { id },
     data: {
-      category: categoryNames[0] ?? "General",
-      categories: { set: categoryNames.map((name) => ({ name })) },
+      ...(categoryNames ? {
+        category: categoryNames[0] ?? "General",
+        categories: { set: categoryNames.map((name) => ({ name })) },
+      } : {}),
+      ...(coverUrl !== undefined ? { coverUrl: coverUrl?.trim() || null } : {}),
     },
     include: { categories: { select: { name: true } }, _count: { select: { lectures: true } } },
   })

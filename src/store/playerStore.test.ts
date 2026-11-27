@@ -100,6 +100,30 @@ test("queue playback is added to history and clears stale seeks", () => {
   assert.equal(usePlayerStore.getState().trackProgress.video.positionS, 90)
 })
 
+test("playlist cover changes update current, queued and saved audio tracks only", async () => {
+  const tracks: Track[] = [
+    { ...audio, playlistId: "playlist", playlistCoverUrl: "/old.jpg" },
+    { ...audio, id: "second", playlistId: "playlist", playlistCoverUrl: "/old.jpg" },
+    { ...video, playlistId: "playlist" },
+    { ...audio, id: "other", playlistId: "other", playlistCoverUrl: "/other.jpg" },
+  ]
+  const store = usePlayerStore.getState()
+  store.playPlaylist(tracks, audio.id)
+  store.setPlaylistCover("playlist", "/new.jpg")
+  let state = usePlayerStore.getState()
+  assert.equal(state.currentTrack?.playlistCoverUrl, "/new.jpg")
+  assert.equal(state.history[0].playlistCoverUrl, "/new.jpg")
+  assert.equal(state.queue[0].playlistCoverUrl, "/new.jpg")
+  assert.equal(state.queue[1].playlistCoverUrl, undefined)
+  assert.equal(state.queue[2].playlistCoverUrl, "/other.jpg")
+  await usePlayerStore.persist.rehydrate()
+  state = usePlayerStore.getState()
+  assert.equal(state.currentTrack?.playlistCoverUrl, "/new.jpg")
+  state.setPlaylistCover("playlist", null)
+  assert.equal(usePlayerStore.getState().currentTrack?.playlistCoverUrl, undefined)
+  assert.equal(usePlayerStore.getState().queue[0].playlistCoverUrl, undefined)
+})
+
 for (const mediaType of ["AUDIO", "VIDEO"] as const) {
   test(`${mediaType} playlist completion advances in order and stops at the last lecture`, () => {
     const tracks = [1, 2, 3].map((index): Track => ({

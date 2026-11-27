@@ -62,6 +62,7 @@ export function FullScreenPlayer() {
   const seekPct = duration > 0 ? Math.min(100, (positionS / duration) * 100) : 0
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const isAudio = currentTrack?.mediaType === "AUDIO"
+  const hasPlaylistCover = Boolean(isAudio && currentTrack?.playlistCoverUrl)
   const TypeIcon = isAudio ? Headphones : PlayCircle
 
   useEffect(() => {
@@ -111,7 +112,7 @@ export function FullScreenPlayer() {
 
     draw()
     return () => cancelAnimationFrame(animId)
-  }, [isFullScreen])
+  }, [isFullScreen, hasPlaylistCover])
 
   async function shareTrack() {
     if (!currentTrack) return
@@ -195,12 +196,18 @@ export function FullScreenPlayer() {
             {/* Artwork */}
             <div className="mx-auto w-full max-w-md px-6 pt-2">
               <div className="fsp-art">
-                <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-                <div className="fsp-art-glow" aria-hidden="true" />
-                <div className="fsp-medallion">
-                  <LectureThumbnail src={currentTrack.thumbnail} alt="" className="h-full w-full object-cover" />
-                </div>
-                <span className="fsp-art-badge">
+                {hasPlaylistCover ? (
+                  <LectureThumbnail src={currentTrack.playlistCoverUrl} alt="" className="absolute inset-0 h-full w-full object-contain" />
+                ) : (
+                  <>
+                    <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+                    <div className="fsp-art-glow" aria-hidden="true" />
+                    <div className="fsp-medallion">
+                      <LectureThumbnail src={currentTrack.thumbnail} alt="" className="h-full w-full object-cover" />
+                    </div>
+                  </>
+                )}
+                <span className="fsp-art-badge" data-cover={hasPlaylistCover || undefined}>
                   <TypeIcon size={11} />
                   {isAudio ? "Audio lecture" : "Video lecture"}
                 </span>
