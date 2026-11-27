@@ -18,6 +18,44 @@ type Playlist = {
   _count: { lectures: number }
 }
 
+const PLAYLIST_COVER_TARGET_SIZE = 900 * 1024
+const PLAYLIST_COVER_MAX_SOURCE_SIZE = 10 * 1024 * 1024
+const PLAYLIST_COVER_MAX_DIMENSION = 1600
+
+async function optimizePlaylistCover(file: File): Promise<File> {
+  if (file.size <= PLAYLIST_COVER_TARGET_SIZE) return file
+
+  const bitmap = await createImageBitmap(file)
+  try {
+    let scale = Math.min(1, PLAYLIST_COVER_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height))
+    const qualities = [0.88, 0.82, 0.76, 0.7, 0.64]
+
+    for (const quality of qualities) {
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      const context = canvas.getContext("2d")
+      if (!context) throw new Error("Could not process this image in your browser.")
+
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality))
+      if (!blob || blob.type !== "image/webp") {
+        throw new Error("Your browser could not compress this image. Try a WebP, JPEG, or PNG file.")
+      }
+      if (blob.size <= PLAYLIST_COVER_TARGET_SIZE) {
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "playlist-cover"
+        return new File([blob], `${baseName}.webp`, { type: blob.type, lastModified: file.lastModified })
+      }
+
+      scale *= 0.82
+    }
+
+    throw new Error("Could not reduce this image below 900 KB. Try a smaller image.")
+  } finally {
+    bitmap.close()
+  }
+}
+
 export function AdminPlaylistsTable() {
   const [loading, setLoading] = useState(true)
   const [playlists, setPlaylists] = useState<Playlist[]>([])
@@ -339,6 +377,7 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [mode, setMode] = useState<"upload" | "url">("upload")
   const [busy, setBusy] = useState(false)
+  const [compressing, setCompressing] = useState(false)
   const [error, setError] = useState("")
 
   useEffect(() => () => {
@@ -347,26 +386,37 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose()
+      if (event.key === "Escape" && !busy && !compressing) onClose()
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [busy, onClose])
+  }, [busy, compressing, onClose])
 
-  function chooseImage(file: File | null) {
+  async function chooseImage(file: File | null) {
     setError("")
-    if (file && file.size > 2 * 1024 * 1024) {
-      setError("Choose an image no larger than 2 MB.")
+    setImage(null)
+    setPreviewUrl(null)
+    if (!file) return
+    if (file.size > PLAYLIST_COVER_MAX_SOURCE_SIZE) {
+      setError("Choose an image no larger than 10 MB.")
       setImage(null)
       setPreviewUrl(null)
       return
     }
-    setImage(file)
-    setPreviewUrl(file ? URL.createObjectURL(file) : null)
+    setCompressing(file.size > PLAYLIST_COVER_TARGET_SIZE)
+    try {
+      const optimized = await optimizePlaylistCover(file)
+      setImage(optimized)
+      setPreviewUrl(URL.createObjectURL(optimized))
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not process this image.")
+    } finally {
+      setCompressing(false)
+    }
   }
 
   async function save() {
-    if (busy) return
+    if (busy || compressing) return
     if (mode === "upload" && !image) {
       setError("Choose an image to upload.")
       return
@@ -406,7 +456,7 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-3 py-4" role="dialog" aria-modal="true" aria-labelledby="playlist-cover-title">
-      <div className="absolute inset-0 bg-black/40" onClick={() => { if (!busy) onClose() }} aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/40" onClick={() => { if (!busy && !compressing) onClose() }} aria-hidden="true" />
       <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
         <div className="flex items-start gap-3 border-b border-[var(--border)] px-5 py-5 sm:px-6">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]"><ImagePlus size={19} /></span>
@@ -414,9 +464,9 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
             <h2 id="playlist-cover-title" className="text-base font-bold text-[var(--foreground)]">Playlist thumbnail</h2>
             <p className="mt-1 truncate text-sm text-[var(--muted)]">{playlist.title} · {playlist.language}</p>
           </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Close thumbnail editor" className="rounded-lg p-2 text-[var(--muted)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5"><X size={18} /></button>
+          <button type="button" onClick={onClose} disabled={busy || compressing} aria-label="Close thumbnail editor" className="rounded-lg p-2 text-[var(--muted)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5"><X size={18} /></button>
         </div>
-        <fieldset disabled={busy} className="space-y-5 px-5 py-5 sm:px-6">
+        <fieldset disabled={busy || compressing} className="space-y-5 px-5 py-5 sm:px-6">
           <div>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Preview</span>
@@ -442,8 +492,8 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
               <input id="playlist-cover-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { chooseImage(event.target.files?.[0] ?? null); event.target.value = "" }} className="peer sr-only" />
               <label htmlFor="playlist-cover-file" className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-[var(--accent)]/50 px-4 py-4 text-center transition-colors hover:bg-[var(--accent)]/5 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)]">
                 <UploadCloud size={21} className="mb-1 text-[var(--accent)]" />
-                <span className="max-w-full truncate text-sm font-semibold text-[var(--foreground)]">{image ? image.name : "Choose an image"}</span>
-                <span className="text-xs text-[var(--muted)]">{image ? "Click to choose a different image" : "JPEG, PNG or WebP · maximum 2 MB"}</span>
+                <span className="max-w-full truncate text-sm font-semibold text-[var(--foreground)]">{compressing ? "Optimizing image..." : image ? image.name : "Choose an image"}</span>
+                <span className="text-xs text-[var(--muted)]">{image ? `${Math.ceil(image.size / 1024)} KB · click to choose a different image` : "JPEG, PNG or WebP · up to 10 MB (large images auto-compressed)"}</span>
               </label>
             </div>
           ) : (
@@ -456,8 +506,8 @@ function PlaylistCoverEditor({ playlist, onClose, onSaved }: {
         </fieldset>
         {error && <p role="alert" className="px-5 pb-4 text-sm text-red-500 sm:px-6">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-[var(--border)] px-5 py-4 sm:px-6">
-          <button type="button" disabled={busy} onClick={onClose} className="rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5">Cancel</button>
-          <button type="button" disabled={busy || (mode === "upload" && !image)} onClick={() => void save()} className="admin-gradient-accent rounded-lg px-4 py-2.5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40">{busy ? "Saving..." : "Save thumbnail"}</button>
+          <button type="button" disabled={busy || compressing} onClick={onClose} className="rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 dark:hover:bg-white/5">Cancel</button>
+          <button type="button" disabled={busy || compressing || (mode === "upload" && !image)} onClick={() => void save()} className="admin-gradient-accent rounded-lg px-4 py-2.5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40">{compressing ? "Optimizing..." : busy ? "Saving..." : "Save thumbnail"}</button>
         </div>
       </div>
     </div>
