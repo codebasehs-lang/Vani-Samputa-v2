@@ -71,13 +71,20 @@ app online after deployment so it can receive the update.
 ## Getting Started
 
 Playlist thumbnails can be set in Admin → Playlists using an image URL, a
-public path, or a JPEG, PNG, or WebP upload up to 2 MB. Uploaded files are
+public path, or a JPEG, PNG, or WebP upload up to 2 MB. In the thumbnail editor,
+click Upload image or the selection area to open the file picker, or drag one
+image onto the selection area. Source images up to 10 MB are accepted; images
+over 900 KB are compressed to WebP before upload. Uploaded files are
 stored in `public/playlists/<language>/` with the playlist name and ID in the
 filename; their paths are saved in the database. Clearing the URL removes the
 custom thumbnail. Video playlists then fall back to their first video image.
 Audio playlist covers also appear in the full-screen player when playing from
 the playlist or its transcript search; playlists without a cover keep the
 standard player artwork.
+The admin playlist table marks saved custom thumbnails with a check and
+"Thumbnail set". Its Thumbnail filter shows playlists with or without a saved
+upload or image URL and combines with the other filters. Automatic video
+fallback images do not count as custom thumbnails.
 Uploads require a writable, persistent filesystem shared by all app instances.
 Vercel/serverless deployments do not provide this for `public`; use hosted
 image URLs there instead. Back up uploaded files alongside the database.
