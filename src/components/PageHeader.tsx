@@ -3,7 +3,8 @@ import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 type Crumb = { label: string; href?: string }
-type Meta = { label: string; icon?: LucideIcon }
+/** `shortLabel` replaces `label` on phones; the full label stays available to screen readers. */
+type Meta = { label: string; shortLabel?: string; icon?: LucideIcon }
 
 const PETALS = Array.from({ length: 12 }, (_, i) => i * 30)
 
@@ -33,7 +34,7 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <header className="page-hero mb-8" data-align={align}>
+    <header className="page-hero mb-8" data-align={align} data-backdrop={backdropUrl ? "true" : undefined}>
       <span className="page-hero-glow" aria-hidden="true" />
       {backdropUrl && (
         <span className="page-hero-backdrop" aria-hidden="true">
@@ -41,14 +42,16 @@ export function PageHeader({
           <img src={backdropUrl} alt="" />
         </span>
       )}
-      <svg className="page-hero-mandala" viewBox="-100 -100 200 200" aria-hidden="true">
-        <circle r="96" />
-        <circle r="70" />
-        <circle r="22" />
-        {PETALS.map((deg) => (
-          <ellipse key={deg} rx="14" ry="44" cy="-46" transform={`rotate(${deg})`} />
-        ))}
-      </svg>
+      {!backdropUrl && (
+        <svg className="page-hero-mandala" viewBox="-100 -100 200 200" aria-hidden="true">
+          <circle r="96" />
+          <circle r="70" />
+          <circle r="22" />
+          {PETALS.map((deg) => (
+            <ellipse key={deg} rx="14" ry="44" cy="-46" transform={`rotate(${deg})`} />
+          ))}
+        </svg>
+      )}
 
       <div className="page-hero-inner">
         {crumbs && crumbs.length > 0 && (
@@ -69,7 +72,7 @@ export function PageHeader({
               <Icon size={24} />
             </span>
           )}
-          <div className="min-w-0">
+          <div className="page-hero-text min-w-0">
             {eyebrow && <p className="page-hero-eyebrow">{eyebrow}</p>}
             <h1 className="page-hero-title">{title}</h1>
             {description && <p className="page-hero-desc">{description}</p>}
@@ -78,10 +81,15 @@ export function PageHeader({
 
         {(meta?.length || children) && (
           <div className="page-hero-foot">
-            {meta?.map(({ label, icon: MetaIcon }) => (
+            {meta?.map(({ label, shortLabel, icon: MetaIcon }) => (
               <span key={label} className="page-hero-chip">
                 {MetaIcon && <MetaIcon size={13} />}
-                {label}
+                {shortLabel ? (
+                  <>
+                    <span aria-hidden="true" className="sm:hidden">{shortLabel}</span>
+                    <span className="max-sm:sr-only">{label}</span>
+                  </>
+                ) : label}
               </span>
             ))}
             {children}

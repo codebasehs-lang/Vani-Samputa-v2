@@ -165,6 +165,19 @@ test("selecting a middle lecture replaces stale queue entries with the remaining
   assert.equal(usePlayerStore.getState().currentTrack?.id, "third")
 })
 
+test("playing a lecture on its own drops the queue left over from another playlist", () => {
+  const store = usePlayerStore.getState()
+  store.playPlaylist([audio, { ...audio, id: "second" }, { ...audio, id: "third" }], audio.id)
+  assert.deepEqual(usePlayerStore.getState().queue.map((track) => track.id), ["second", "third"])
+  store.playSingle(video, 30)
+  assert.deepEqual(usePlayerStore.getState().queue, [])
+  assert.equal(usePlayerStore.getState().currentTrack?.id, video.id)
+  assert.equal(usePlayerStore.getState().positionS, 30)
+  store.finishTrack(video.id)
+  assert.equal(usePlayerStore.getState().currentTrack?.id, video.id)
+  assert.equal(usePlayerStore.getState().isPlaying, false)
+})
+
 test("Play all replaces the queue without duplicates and restarts the current lecture", () => {
   const store = usePlayerStore.getState()
   store.playPlaylist([audio, video], audio.id)

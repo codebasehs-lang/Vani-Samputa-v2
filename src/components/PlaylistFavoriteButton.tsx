@@ -49,11 +49,11 @@ export function PlaylistFavoriteButton({ playlistId, compact = false }: { playli
       title={favorited ? "Remove playlist from favorites" : "Add playlist to favorites"}
       className={compact
         ? "icon-btn inline-flex items-center justify-center rounded-full bg-[var(--surface)]/90 p-2 shadow-sm disabled:opacity-40"
-        : "chip inline-flex shrink-0 self-start items-center gap-2 px-5 py-2 text-sm font-semibold disabled:opacity-40"}
+        : "chip inline-flex size-8 shrink-0 self-start items-center justify-center gap-2 text-sm font-semibold disabled:opacity-40 sm:size-auto sm:px-5 sm:py-2"}
       data-active={favorited}
     >
-      <Heart size={compact ? 16 : 16} fill={favorited ? "currentColor" : "none"} />
-      {!compact && (favorited ? "Saved" : "Favorite")}
+      <Heart size={16} fill={favorited ? "currentColor" : "none"} />
+      {!compact && <span className="hidden sm:inline">{favorited ? "Saved" : "Favorite"}</span>}
     </button>
   )
 }

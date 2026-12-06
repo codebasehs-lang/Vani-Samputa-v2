@@ -11,7 +11,7 @@ const noopSubscribe = () => () => {}
 
 export function RecentlyPlayed() {
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
-  const { history, currentTrack, trackProgress, play } = usePlayerStore()
+  const { history, currentTrack, trackProgress, playSingle } = usePlayerStore()
 
   if (!mounted) return null
 
@@ -37,7 +37,7 @@ export function RecentlyPlayed() {
             return (
               <button
                 key={track.id}
-                onClick={() => play(track, positionS)}
+                onClick={() => playSingle(track, positionS)}
                 aria-label={`Resume ${track.title} from ${formatDuration(positionS)}`}
                 className="recent-card group"
               >

@@ -31,7 +31,7 @@ export function SearchBar({ className = "" }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const play = usePlayerStore((s) => s.play)
+  const playSingle = usePlayerStore((s) => s.playSingle)
 
   const trimmed = query.trim()
   const searchable = trimmed.length >= MIN_QUERY_LENGTH
@@ -131,7 +131,7 @@ export function SearchBar({ className = "" }: { className?: string }) {
     }
 
     // Standalone lecture: play it directly in the global player.
-    play({
+    playSingle({
       id: r.id,
       title: r.title,
       url: r.mediaType === "AUDIO" ? `/api/audio/${r.id}` : (r.url ?? ""),

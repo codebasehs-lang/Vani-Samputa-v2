@@ -11,6 +11,10 @@ and category filters, including playlists without categories. Clear filters
 restores the full list. Category edits apply to the playlist's grouping, not to
 its individual lectures.
 
+The pencil next to a playlist title renames it inline: Enter saves, Escape
+cancels, and the name is trimmed and limited to 191 characters. Playlists may
+share a name, and lectures keep their own titles.
+
 Expand a playlist to load all its lectures in playlist order. The expanded
 section supports editing, confirmed deletion, and adding a new lecture without
 leaving the page. The lecture form is bound to the exact playlist ID (not just
@@ -40,6 +44,8 @@ in the displayed order. When a lecture finishes, the next starts automatically;
 playback stops after the last lecture unless more tracks were added to the queue.
 Choosing another lecture replaces the queue with the rest of its playlist, and
 audio Play all restarts from the first lecture without duplicating queued tracks.
+Resuming a lecture from Recently Played, or playing a standalone search result,
+starts it with an empty queue so another playlist's lectures never play next.
 Video details and the highlighted playlist item follow the currently playing
 lecture, including in audio-only mode. Playlist queues survive page navigation
 and app restarts, but reopening the app does not autoplay. If the browser blocks

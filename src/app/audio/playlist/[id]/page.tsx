@@ -71,7 +71,7 @@ export default async function PlaylistPage(
           </span>
         }
         meta={[
-          { label: `${playlist.lectures.length} lecture${playlist.lectures.length !== 1 ? "s" : ""}`, icon: ListMusic },
+          { label: `${playlist.lectures.length} lecture${playlist.lectures.length !== 1 ? "s" : ""}`, shortLabel: String(playlist.lectures.length), icon: ListMusic },
           ...(totalSeconds > 0 ? [{ label: hours ? `${hours} h ${minutes} min` : `${minutes} min`, icon: Clock }] : []),
         ]}
       >

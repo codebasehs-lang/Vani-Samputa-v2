@@ -51,7 +51,7 @@ export default async function VideoPlaylistPage(
           { label: playlist.language, href: hasLanguagePage ? `/video/${languagePath}` : undefined },
           { label: "Playlist" },
         ]}
-        meta={[{ label: `${playlist.lectures.length} video${playlist.lectures.length !== 1 ? "s" : ""}`, icon: ListVideo }]}
+        meta={[{ label: `${playlist.lectures.length} video${playlist.lectures.length !== 1 ? "s" : ""}`, shortLabel: String(playlist.lectures.length), icon: ListVideo }]}
       >
         <PlaylistFavoriteButton playlistId={playlist.id} />
       </PageHeader>

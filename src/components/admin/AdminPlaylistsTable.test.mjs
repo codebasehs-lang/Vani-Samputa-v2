@@ -44,7 +44,7 @@ async function setup({ failLoad = false, failMutation = false, editCover = false
     },
     "react/jsx-runtime": jsxRuntime,
     sonner: { toast: { success: (message) => messages.push(message), error: (message) => messages.push(message) } },
-    "lucide-react": { CheckCircle2: () => null, ChevronDown: () => null, ImageIcon: () => null, ImagePlus: () => null, Link2: () => null, Trash2: () => null, UploadCloud: () => null, X: () => null },
+    "lucide-react": { Check: () => null, CheckCircle2: () => null, ChevronDown: () => null, ImageIcon: () => null, ImagePlus: () => null, Link2: () => null, Pencil: () => null, Trash2: () => null, UploadCloud: () => null, X: () => null },
     "@/components/admin/ConfirmDialog": { ConfirmDialog },
     "@/components/admin/PlaylistLectures": { PlaylistLectures },
     "@/components/LectureThumbnail": { LectureThumbnail: () => null },
@@ -81,8 +81,13 @@ async function setup({ failLoad = false, failMutation = false, editCover = false
           return Response.json({ ...playlists[0], coverUrl: "/api/playlist-covers/english/new-cover.webp" })
         }
         if (options.method === "PATCH") {
-          const { id, categories } = JSON.parse(options.body)
-          return Response.json({ ...playlists.find((playlist) => playlist.id === id), categories: categories.map((name) => ({ name })) })
+          const { id, title, categories } = JSON.parse(options.body)
+          const playlist = playlists.find((item) => item.id === id)
+          return Response.json({
+            ...playlist,
+            ...(title === undefined ? {} : { title }),
+            categories: categories ? categories.map((name) => ({ name })) : playlist.categories,
+          })
         }
         return Response.json({ ok: true, deletedLectures: 2 })
       }
@@ -138,7 +143,7 @@ async function setup({ failLoad = false, failMutation = false, editCover = false
       (node.props["aria-label"] === label || React.Children.toArray(node.props.children).some((child) => typeof child === "string" && child.trim() === label))),
     select: (index, value) => nodes().filter((node) => node.type === "select")[index].props.onChange({ target: { value } }),
     search: (value) => nodes().find((node) => node.type === "input").props.onChange({ target: { value } }),
-    titles: () => nodes().filter((node) => node.type === "td" && typeof node.props.children === "string" && playlists.some((p) => p.title === node.props.children)).map((node) => node.props.children),
+    titles: () => nodes().filter((node) => node.type === "span" && typeof node.props.children === "string" && playlists.some((p) => p.title === node.props.children)).map((node) => node.props.children),
     dialog: () => nodes().find((node) => node.type === ConfirmDialog).props,
     deleteButton: () => nodes().find((node) => node.type === "button" && node.props["aria-label"]?.startsWith("Delete playlist")),
     panel: () => nodes().find((node) => node.type === PlaylistLectures),
@@ -204,6 +209,37 @@ test("category edits show server results and remain unchanged on failure", async
     assert.deepEqual(app.titles(), failMutation ? [] : ["English Bhagavatam"])
     assert.equal(app.messages[0], failMutation ? "Request failed" : "Playlist tags updated.")
   }
+})
+
+test("renaming saves the trimmed name for that row only; blank or unchanged names send no request", async () => {
+  const app = await setup()
+  const patches = () => app.requests.filter((request) => request.method === "PATCH")
+  const field = () => app.nodes().find((node) => node.type === "input" && node.props["aria-label"]?.startsWith("New name for"))
+  const submit = () => app.nodes().find((node) => node.type === "form").props.onSubmit({ preventDefault() {} })
+
+  app.button("Rename playlist English Bhagavatam").props.onClick()
+  assert.equal(field().props.value, "English Bhagavatam")
+  field().props.onChange({ target: { value: "   " } })
+  submit()
+  await app.flush()
+  assert.equal(patches().length, 0)
+  assert.equal(app.messages[0], "Playlist name cannot be empty.")
+
+  field().props.onChange({ target: { value: "English Bhagavatam" } })
+  submit()
+  await app.flush()
+  assert.equal(patches().length, 0)
+  assert.equal(field(), undefined)
+
+  app.button("Rename playlist English Bhagavatam").props.onClick()
+  field().props.onChange({ target: { value: "  Bhagavatam in English  " } })
+  submit()
+  await app.flush()
+  assert.deepEqual(JSON.parse(patches()[0].body), { id: "one", title: "Bhagavatam in English" })
+  assert.ok(app.nodes().some((node) => node.type === "span" && node.props.children === "Bhagavatam in English"))
+  assert.deepEqual(app.titles(), ["Hindi Bhagavatam", "English Holy Name"])
+  assert.equal(app.messages.at(-1), "Playlist renamed.")
+  assert.equal(field(), undefined)
 })
 
 test("load failures are shown as errors instead of an empty playlist list", async () => {

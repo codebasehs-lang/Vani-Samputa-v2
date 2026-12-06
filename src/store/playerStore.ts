@@ -30,6 +30,7 @@ type PlayerState = {
   sleepTimerEnd: number | null       // epoch ms; AudioEngine pauses when reached
 
   play: (track: Track, positionS?: number) => void
+  playSingle: (track: Track, positionS?: number) => void
   playPlaylist: (tracks: Track[], trackId: string, positionS?: number) => void
   setPlaylistCover: (playlistId: string, coverUrl: string | null) => void
   finishTrack: (trackId: string) => void
@@ -86,6 +87,12 @@ export const usePlayerStore = create<PlayerState>()(
           // prepend to history, dedup by id, cap at 20
           history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, 20),
         }))
+      },
+      // For lectures started outside their playlist page: the queue still holds
+      // the previous playlist's remaining lectures, so drop it.
+      playSingle(track, positionS = 0) {
+        set({ queue: [] })
+        get().play(track, positionS)
       },
       playPlaylist(tracks, trackId, positionS = 0) {
         const index = tracks.findIndex((track) => track.id === trackId)
