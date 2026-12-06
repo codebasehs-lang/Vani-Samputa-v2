@@ -3,7 +3,7 @@
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { PlaylistLectures } from "@/components/admin/PlaylistLectures"
 import { LectureThumbnail } from "@/components/LectureThumbnail"
-import { CheckCircle2, ChevronDown, ImageIcon, ImagePlus, Link2, Trash2, UploadCloud, X } from "lucide-react"
+import { Check, CheckCircle2, ChevronDown, ImageIcon, ImagePlus, Link2, Pencil, Trash2, UploadCloud, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -70,6 +70,8 @@ export function AdminPlaylistsTable() {
   const [editingCover, setEditingCover] = useState<Playlist | null>(null)
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState("")
 
   const updateLectureCount = useCallback((id: string, count: number) => {
     setPlaylists((current) => current.map((playlist) => playlist.id === id
@@ -132,6 +134,44 @@ export function AdminPlaylistsTable() {
       toast.success("Playlist tags updated.")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update playlist tags.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function startRename(playlist: Playlist) {
+    setRenamingId(playlist.id)
+    setRenameValue(playlist.title)
+  }
+
+  async function saveRename(playlist: Playlist) {
+    const title = renameValue.trim()
+    if (busy) return
+    if (!title) {
+      toast.error("Playlist name cannot be empty.")
+      return
+    }
+    if (title === playlist.title) {
+      setRenamingId(null)
+      return
+    }
+    setBusy(true)
+    try {
+      const response = await fetch("/api/admin/playlists", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: playlist.id, title }),
+      })
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error ?? "Could not rename playlist.")
+      }
+      const updated: Playlist = await response.json()
+      setPlaylists((current) => current.map((pl) => pl.id === playlist.id ? updated : pl))
+      setRenamingId(null)
+      toast.success("Playlist renamed.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not rename playlist.")
     } finally {
       setBusy(false)
     }
@@ -272,7 +312,56 @@ export function AdminPlaylistsTable() {
             {filteredPlaylists.map((playlist) => (
               <Fragment key={playlist.id}>
                 <tr>
-                  <td className="max-w-xs truncate px-4 py-3 font-medium text-[var(--foreground)]">{playlist.title}</td>
+                  <td className="max-w-xs px-4 py-3 font-medium text-[var(--foreground)]">
+                    {renamingId === playlist.id ? (
+                      <form
+                        className="flex items-center gap-1"
+                        onSubmit={(e) => { e.preventDefault(); void saveRename(playlist) }}
+                      >
+                        <input
+                          autoFocus
+                          value={renameValue}
+                          maxLength={191}
+                          disabled={busy}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Escape") setRenamingId(null) }}
+                          aria-label={`New name for ${playlist.title}`}
+                          className="admin-input min-w-0 flex-1 px-2 py-1 text-sm"
+                        />
+                        <button
+                          type="submit"
+                          disabled={busy}
+                          aria-label="Save playlist name"
+                          className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-40"
+                        >
+                          <Check size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setRenamingId(null)}
+                          aria-label="Cancel rename"
+                          className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--accent)]/10 disabled:opacity-40"
+                        >
+                          <X size={14} />
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="group flex items-center gap-1">
+                        <span className="truncate" title={playlist.title}>{playlist.title}</span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => startRename(playlist)}
+                          aria-label={`Rename playlist ${playlist.title}`}
+                          title="Edit name"
+                          className="shrink-0 rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--accent)]/10 hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-[var(--muted)]">{playlist.language}</td>
                   <td className="px-4 py-3 text-[var(--muted)]">{playlist.mediaType}</td>
                   <td className="px-4 py-3 text-[var(--muted)]">{playlist._count.lectures}</td>

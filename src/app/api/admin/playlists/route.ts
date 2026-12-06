@@ -26,11 +26,15 @@ export async function PATCH(req: NextRequest) {
   const guard = await requireAdmin()
   if (guard.response) return guard.response
 
-  const { id, categories, coverUrl } = await req.json() as { id?: string; categories?: string[]; coverUrl?: string | null }
+  const { id, title, categories, coverUrl } = await req.json() as { id?: string; title?: string; categories?: string[]; coverUrl?: string | null }
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 })
 
-  if (categories === undefined && coverUrl === undefined) {
+  if (title === undefined && categories === undefined && coverUrl === undefined) {
     return NextResponse.json({ error: "No changes provided" }, { status: 400 })
+  }
+  const trimmedTitle = typeof title === "string" ? title.trim() : undefined
+  if (title !== undefined && (!trimmedTitle || trimmedTitle.length > 191)) {
+    return NextResponse.json({ error: "Playlist name is required (up to 191 characters)." }, { status: 400 })
   }
   if (coverUrl !== undefined && coverUrl !== null && (typeof coverUrl !== "string" || !validPlaylistCoverUrl(coverUrl.trim()))) {
     return NextResponse.json({ error: "Enter a valid HTTP(S) URL or local image path (up to 255 characters)." }, { status: 400 })
@@ -50,6 +54,7 @@ export async function PATCH(req: NextRequest) {
   const playlist = await prisma.playlist.update({
     where: { id },
     data: {
+      ...(trimmedTitle ? { title: trimmedTitle } : {}),
       ...(categoryNames ? {
         category: categoryNames[0] ?? "General",
         categories: { set: categoryNames.map((name) => ({ name })) },
