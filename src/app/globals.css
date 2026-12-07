@@ -95,6 +95,73 @@ body {
   font-family: var(--font-iast);
 }
 
+.site-footer {
+  --footer-muted: color-mix(in srgb, var(--foreground) 75%, var(--surface));
+  background-color: var(--surface);
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 15%, var(--surface)),
+    color-mix(in srgb, var(--lotus-pink) 16%, var(--surface)) 52%,
+    color-mix(in srgb, var(--gold) 19%, var(--surface))
+  );
+}
+
+@media (min-width: 768px) {
+  body:has(.mini-dock) .site-footer {
+    margin-bottom: 6rem;
+  }
+
+  body:has(.vpip) .site-footer {
+    margin-bottom: 17rem;
+  }
+
+  body:has(.vpip[data-size="lg"]) .site-footer {
+    margin-bottom: 21rem;
+  }
+}
+
+.social-link--youtube { --social-color: #d71920; }
+.social-link--telegram { --social-color: #0077b5; }
+.social-link--whatsapp { --social-color: #168342; }
+.social-link--facebook { --social-color: #1877f2; }
+.social-link--instagram { --social-color: #c13584; }
+.social-link--archive { --social-color: #a66111; }
+
+.social-link {
+  border-color: color-mix(in srgb, var(--social-color) 28%, var(--surface));
+  background: color-mix(in srgb, var(--social-color) 7%, var(--surface));
+}
+
+.social-link:hover {
+  border-color: var(--social-color);
+  background: color-mix(in srgb, var(--social-color) 13%, var(--surface));
+}
+
+.social-link__icon {
+  background: var(--social-color);
+}
+
+.social-link--instagram .social-link__icon {
+  background: linear-gradient(135deg, #833ab4, #c13584 55%, #c04a16);
+}
+
+.social-icon .social-link__icon {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.social-icon:hover .social-link__icon,
+.social-icon:focus-visible .social-link__icon {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -6px var(--social-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-icon:hover .social-link__icon,
+  .social-icon:focus-visible .social-link__icon {
+    transform: none;
+  }
+}
+
 /* ── Home search ─────────────────────────────────────────── */
 .search-shell {
   display: flex;

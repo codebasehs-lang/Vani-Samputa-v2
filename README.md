@@ -37,6 +37,19 @@ Run the playlist regression tests without connecting to a database:
 node --test src/app/api/admin/playlists/route.test.mjs src/app/api/admin/lectures/route.test.mjs src/components/admin/AdminPlaylistsTable.test.mjs src/components/admin/PlaylistLectures.test.mjs
 ```
 
+## Social and lecture channels
+
+Public pages show a colored footer on screens at least 768px wide, linking to
+YouTube, Telegram, the official WhatsApp channel, Facebook, Instagram, and the
+ISKCON Desire Tree audio archive. The single-row footer matches the header's
+height: branding and copyright sit on the left, and links on the right. The
+five social platforms appear as round brand-colored icons with tooltips; the
+Desire Tree link keeps an "Audio archive" label because its icon is generic.
+Links open in a new tab, and space is reserved when a floating player is
+visible. The footer is hidden on mobile and in the admin workspace; the header
+navigation is unchanged.
+Telegram uses the public handle `@HHHALADHARASWAMIAUDIOLECTURE`.
+
 ## Favorites
 
 Lecture and playlist hearts save to the signed-in account. When signed in, a

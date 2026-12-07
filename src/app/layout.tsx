@@ -1,5 +1,6 @@
 import { BottomTabBar } from "@/components/BottomTabBar";
 import { FirstVisitSplash } from "@/components/FirstVisitSplash";
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
 import { UserShell } from "@/components/UserShell";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="app-main-bg flex-1 pb-36 md:pb-24">
             <UserShell>{children}</UserShell>
           </main>
+          <Footer />
           <BottomTabBar />
           <AudioEngine />
           <MiniPlayer />
