@@ -1142,6 +1142,99 @@ body {
   background: linear-gradient(90deg, var(--brand-gold), transparent);
 }
 
+/* -- Page devotional murals (see src/lib/devotionalBackgrounds.ts) --
+   <DevotionalBackground> is a viewport-fixed layer at z-index -1 in the root
+   stacking context, so opaque heroes (e.g. the homepage hero) cover it while
+   the header, players and dialogs stay above. The image URL is only painted
+   in light mode from 768px (or in dark mode when the page config provides a
+   dark asset), so mobile never downloads it. `cover` fills the area below
+   the header without stretching; only the outer edges trim on tall screens. */
+.devotional-bg {
+  --devotional-top: 5rem; /* sticky header height */
+  --devotional-veil: transparent;
+  display: none;
+  position: fixed;
+  inset: var(--devotional-top) 0 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: 100% 100%, cover;
+}
+
+@media (min-width: 768px) {
+  :root:not([data-theme="dark"]) .devotional-bg,
+  [data-theme="dark"] .user-shell-bg[data-devotional-dark] > .devotional-bg {
+    display: block;
+  }
+
+  :root:not([data-theme="dark"]) .devotional-bg {
+    --devotional-veil: color-mix(in oklab, #fbf3e4 40%, transparent);
+    background-color: var(--devotional-paper);
+    background-image:
+      linear-gradient(90deg, transparent calc(50% - 38rem), var(--devotional-veil) calc(50% - 30rem), var(--devotional-veil) calc(50% + 30rem), transparent calc(50% + 38rem)),
+      var(--devotional-light);
+    opacity: 0.6;
+  }
+
+  /* Dark asset has transparent paper, so it sits on the navy page tone. */
+  [data-theme="dark"] .devotional-bg {
+    --devotional-veil: color-mix(in oklab, var(--background) 55%, transparent);
+    background-color: var(--background);
+    background-image:
+      linear-gradient(90deg, transparent calc(50% - 38rem), var(--devotional-veil) calc(50% - 30rem), var(--devotional-veil) calc(50% + 30rem), transparent calc(50% + 38rem)),
+      var(--devotional-dark);
+    opacity: 0.35;
+  }
+
+  /* Let the mural show through the page shell (and <main>'s player padding). */
+  :root:not([data-theme="dark"]) .user-shell-bg[data-devotional],
+  :root:not([data-theme="dark"]) .app-main-bg:has(> .user-shell-bg[data-devotional]),
+  [data-theme="dark"] .user-shell-bg[data-devotional-dark],
+  [data-theme="dark"] .app-main-bg:has(> .user-shell-bg[data-devotional-dark]) {
+    background: transparent;
+  }
+
+  /* Lift white cards off the paper-white mural with a soft gold shadow. */
+  :root:not([data-theme="dark"]) .user-shell-bg[data-devotional] :is(.recent-card, .playlist-card) {
+    border-color: color-mix(in oklab, var(--brand-gold) 28%, var(--border));
+    box-shadow: 0 12px 28px -16px rgba(150, 105, 20, 0.45);
+  }
+
+  :root:not([data-theme="dark"]) .user-shell-bg[data-devotional] .recent-card:hover {
+    border-color: color-mix(in oklab, var(--brand-gold) 55%, var(--border));
+    box-shadow: 0 16px 30px -18px rgba(212, 164, 55, 0.6);
+  }
+
+  :root:not([data-theme="dark"]) .user-shell-bg[data-devotional] .playlist-card:hover {
+    border-color: color-mix(in oklab, var(--brand-gold) 55%, var(--border));
+    box-shadow: 0 22px 38px -20px rgba(212, 164, 55, 0.65);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root:not([data-theme="dark"]) .devotional-bg {
+    opacity: 1;
+  }
+
+  [data-theme="dark"] .devotional-bg {
+    opacity: 0.6;
+  }
+}
+
+/* Portrait desktops/tablets: fit the width instead of cropping the side
+   figures away; the paper colour continues below the artwork. */
+@media (min-width: 768px) and (orientation: portrait) {
+  .devotional-bg {
+    background-size: 100% 100%, 100% auto;
+  }
+}
+
+/* The playlist carousel's right arrow (translate-x-1/2) would otherwise add a
+   few px of horizontal scroll on the homepage. */
+.home-page {
+  overflow-x: clip;
+}
 .quote-card {
   position: relative;
   overflow: hidden;
@@ -1444,6 +1537,75 @@ body {
   background: linear-gradient(135deg, #151a30 0%, #1c2140 60%, #241d3a 100%);
 }
 
+/* ── PWA install prompt: matches the Continue Listening card ── */
+.install-card {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #1a1a3e 0%, #262a5c 60%, #2f2552 100%);
+  border: 1px solid rgba(226, 194, 122, 0.35);
+  box-shadow: 0 24px 50px -24px rgba(26, 26, 62, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: install-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dark"] .install-card {
+  background: linear-gradient(135deg, #151a30 0%, #1c2140 60%, #241d3a 100%);
+}
+
+.install-card-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.9rem;
+  color: #1a1a3e;
+  background: linear-gradient(135deg, #f6d77a 0%, #d4a437 55%, #b8862a 100%);
+  box-shadow: 0 0 0 3px rgba(226, 194, 122, 0.18), 0 8px 18px -8px rgba(212, 164, 55, 0.7);
+}
+
+.install-card-title {
+  color: #f6d77a;
+}
+
+.install-card-text {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.install-card-close {
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.6);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.install-card-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.install-card-close:focus-visible {
+  outline: 2px solid #f6d77a;
+  outline-offset: 2px;
+}
+
+@keyframes install-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-card {
+    animation: none;
+  }
+}
+
 .now-thumb {
   position: relative;
   display: flex;
@@ -1699,6 +1861,54 @@ body {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #d4a437, #f6d77a);
+}
+
+/* ── Favorites page ────────────────────────────────────── */
+.profile-link {
+  border-color: color-mix(in oklab, var(--brand-gold) 18%, var(--border));
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-link:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--brand-gold) 55%, var(--border));
+  box-shadow: 0 16px 30px -20px rgba(212, 164, 55, 0.5);
+}
+
+.profile-link-icon,
+.settings-icon {
+  color: #e9c977;
+  background: linear-gradient(135deg, #1a1a3e, #2f2552);
+  box-shadow: inset 0 0 0 1px rgba(233, 201, 119, 0.35);
+}
+
+.profile-link-arrow {
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.profile-link:hover .profile-link-arrow {
+  color: #b79249;
+  transform: translateX(3px);
+}
+
+.favorite-mark {
+  color: #e8a4c8;
+}
+
+[data-theme="dark"] .profile-link-icon,
+[data-theme="dark"] .settings-icon {
+  color: #f6d77a;
+}
+
+.favorite-go {
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.recent-card:hover .favorite-go {
+  color: var(--brand-gold);
+  transform: translateX(2px);
 }
 
 /* ── Playlist cards ────────────────────────────────────── */
@@ -2726,6 +2936,16 @@ body {
   background: var(--fsp-glass);
 }
 
+.fsp-queue-item[data-active="true"] {
+  color: #1a1a3e;
+  background: linear-gradient(135deg, #f6d77a, #d4a437);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.fsp-queue-item[data-active="true"] .fsp-queue-index {
+  color: inherit;
+}
+
 .fsp-queue-index {
   width: 1.1rem;
   font-size: 0.68rem;
@@ -3535,9 +3755,8 @@ a.admin-stat:hover {
 }
 
 /* ── Site header ───────────────────────────────────────────
-   Default: frosted surface. On the home page while at the top
-   (data-over-hero) it takes the hero's navy so header + hero read as one
-   block; once scrolled it turns solid with a soft shadow. */
+   Public pages use the home hero's navy (data-over-hero).
+   Only Home and About switch to a frosted surface when scrolled. */
 .site-header {
   background: color-mix(in oklab, var(--surface) 88%, var(--accent) 12%);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -5427,66 +5646,6 @@ textarea:focus-visible {
   transform: translate(2px, -2px);
 }
 
-@media (max-width: 639px) {
-  .standalone-lectures-page .page-hero {
-    margin-bottom: 1.25rem;
-    padding: 1.15rem;
-    border-radius: 1.25rem;
-  }
-
-  .standalone-lectures-page .page-hero-row {
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-
-  .standalone-lectures-page .page-hero-icon {
-    width: 2.8rem;
-    height: 2.8rem;
-    border-radius: 0.9rem;
-  }
-
-  .standalone-lectures-page .page-hero-title {
-    font-size: clamp(1.55rem, 7vw, 2rem);
-  }
-
-  .standalone-lectures-page .page-hero-desc {
-    font-size: 0.84rem;
-  }
-
-  .standalone-lectures-page .page-hero-foot {
-    margin-top: 0.9rem;
-  }
-
-  .standalone-lectures-page .chip-row {
-    margin-bottom: 1rem;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .standalone-lectures-page .pill-filter {
-    min-height: 2.5rem;
-    padding-inline: 0.85rem;
-  }
-
-  .standalone-lectures-page .lecture-row {
-    min-width: 0;
-    gap: 0.65rem;
-    padding: 0.7rem;
-    border-radius: 0.9rem;
-  }
-
-  .standalone-lectures-page .lecture-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.75rem;
-  }
-
-  .standalone-lectures-page .lecture-tag {
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-}
-
 /* ── Article cards + reading view ───────────────────────── */
 .article-card {
   display: flex;
@@ -6470,6 +6629,78 @@ textarea:focus-visible {
 
   .about-section[data-reverse="true"]>.about-figure {
     order: -1;
+  }
+}
+
+/* Section-wise About murals (see src/components/about/AboutDevotionalSection.tsx).
+   Each row spans the full content width (outside the max-w-6xl container) and
+   its artwork scrolls with the section — no fixed attachment. The image URL is
+   only painted in light mode at >=1400px, so smaller screens never download it.
+   Rows are 40px apart and the layer extends 20px each way, so neighbouring
+   murals meet and fade into one another. */
+.about-devotional-row {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+}
+
+@media (min-width: 1400px) {
+  :root:not([data-theme="dark"]) .about-devotional-row[data-devotional="section"]::before {
+    content: "";
+    position: absolute;
+    inset: -20px 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: transparent;
+    background-image: var(--about-background);
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: 100% auto;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  }
+}
+
+/* About hero: the same panorama drawn twice at its true 3:1 ratio — ::before
+   anchored left (Radha-Krishna), ::after anchored right (Mahaprabhu and
+   Haridasa Thakura). Height is capped so each side's figures (~25% of the
+   image width, i.e. ~0.76x the height) fit the margin beside the 1120px card;
+   it extends 20px into the Spiritual Life row, where both layers fade. */
+@media (min-width: 1600px) {
+  :root:not([data-theme="dark"]) .about-devotional-row[data-devotional="hero"]::before,
+  :root:not([data-theme="dark"]) .about-devotional-row[data-devotional="hero"]::after {
+    content: "";
+    position: absolute;
+    bottom: -20px;
+    z-index: -1;
+    height: min(calc(100% + 20px), calc((50vw - 584px) / 0.76));
+    aspect-ratio: 2172 / 724;
+    pointer-events: none;
+    background-image: var(--about-background);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  :root:not([data-theme="dark"]) .about-devotional-row[data-devotional="hero"]::before {
+    left: 0;
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent, #000 10%, #000 85%, transparent),
+      linear-gradient(to right, #000 32%, transparent 50%);
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 10%, #000 85%, transparent),
+      linear-gradient(to right, #000 32%, transparent 50%);
+  }
+
+  :root:not([data-theme="dark"]) .about-devotional-row[data-devotional="hero"]::after {
+    right: 0;
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent, #000 10%, #000 85%, transparent),
+      linear-gradient(to left, #000 32%, transparent 50%);
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 10%, #000 85%, transparent),
+      linear-gradient(to left, #000 32%, transparent 50%);
   }
 }
 

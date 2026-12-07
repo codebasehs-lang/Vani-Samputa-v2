@@ -40,7 +40,7 @@ export default async function HomePage() {
     await getHomeData()
 
   return (
-    <div>
+    <div className="home-page">
       <HeroSection />
       <StatsStrip audioCount={audioCount} videoCount={videoCount} playlistCount={playlistCount} />
       <DailyVerseWidget verse={todayVerse} />

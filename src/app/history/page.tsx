@@ -2,8 +2,11 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, ArrowUpRight, Headphones, History, Video } from "lucide-react"
+import { ArrowUpRight, Headphones, History } from "lucide-react"
 import type { Metadata } from "next"
+import { PageHeader } from "@/components/PageHeader"
+import { LectureThumbnail } from "@/components/LectureThumbnail"
+import { youtubeThumbnailUrl } from "@/lib/youtube"
 
 export const metadata: Metadata = { title: "Listening History" }
 
@@ -18,65 +21,69 @@ export default async function HistoryPage() {
     where: { userId: user.id },
     orderBy: { playedAt: "desc" },
     take: 50,
-    include: { lecture: { select: { id: true, title: true, mediaType: true, language: true, playlistId: true } } },
+    include: { lecture: { select: { id: true, title: true, mediaType: true, language: true, playlistId: true, thumbnail: true, url: true } } },
   })
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <Link
-        href="/profile"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
-      >
-        <ArrowLeft size={16} />
-        Back to profile
-      </Link>
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-[var(--foreground)]">
-            Listening History
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            {history.length} {history.length === 1 ? "entry" : "entries"}
-          </p>
-        </div>
-        <History size={24} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
-      </div>
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <PageHeader
+        icon={History}
+        eyebrow="Your journey"
+        title="Listening History"
+        description="Return to the teachings you have recently listened to or watched."
+        crumbs={[{ label: "Home", href: "/" }, { label: "Profile", href: "/profile" }, { label: "Listening History" }]}
+        meta={[{ label: `${history.length} ${history.length === 1 ? "entry" : "entries"}`, icon: History }]}
+      />
 
       {history.length === 0 && (
-        <div className="empty-state flex flex-col items-center gap-3 py-16 text-center text-sm text-[var(--muted)]">
-          <History size={28} aria-hidden="true" />
-          <p>Nothing yet — start listening to build your history.</p>
+        <div className="empty-state flex flex-col items-center gap-4 px-6 py-16 text-center">
+            <span className="lecture-icon h-14 w-14 rounded-2xl"><History size={24} /></span>
+            <div>
+              <p className="font-serif text-lg font-semibold text-[var(--foreground)]">Your journey starts here</p>
+              <p className="mt-1 text-sm">Start listening to build your history.</p>
+            </div>
+            <Link href="/audio" className="btn-gold inline-flex items-center gap-2 px-5 py-2 text-sm">
+              <Headphones size={15} /> Browse Audio
+            </Link>
         </div>
       )}
 
       {history.length > 0 && (
-        <div className="surface-panel overflow-hidden">
-          {history.map((entry) => (
-          <div key={entry.id} className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-b-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)]/12 text-[var(--accent)]">
-              {entry.lecture.mediaType === "AUDIO" ? <Headphones size={17} /> : <Video size={17} />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[var(--foreground)]">
-                {entry.lecture.title}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-                {entry.lecture.language} · {entry.lecture.mediaType === "AUDIO" ? "Audio" : "Video"} · {new Date(entry.playedAt).toLocaleDateString("en-IN", {
-                  day: "numeric", month: "short", year: "numeric",
-                })}
-              </p>
-            </div>
-            {entry.lecture.playlistId && (
-              <Link
-                href={`/${entry.lecture.mediaType === "AUDIO" ? "audio" : "video"}/playlist/${entry.lecture.playlistId}`}
-                aria-label={`Open ${entry.lecture.title}`}
-                className="icon-btn inline-flex h-8 w-8 shrink-0 items-center justify-center"
-              >
-                <ArrowUpRight size={16} />
-              </Link>
-            )}
-            </div>
-          ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+            {history.map((entry) => {
+              const lecture = entry.lecture
+              const href = lecture.playlistId
+                ? `/${lecture.mediaType === "AUDIO" ? "audio" : "video"}/playlist/${lecture.playlistId}`
+                : null
+              const content = (
+                <>
+                  <span className="recent-thumb">
+                    <LectureThumbnail
+                      src={lecture.thumbnail || (lecture.mediaType === "VIDEO" ? youtubeThumbnailUrl(lecture.url) : null)}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 block text-sm font-semibold leading-snug text-[var(--foreground)]">{lecture.title}</span>
+                    <span className="mt-1.5 block text-[11px] text-[var(--muted)]">
+                      {lecture.language} · {lecture.mediaType === "AUDIO" ? "Audio" : "Video"} · {new Date(entry.playedAt).toLocaleDateString("en-IN", {
+                        day: "numeric", month: "short", year: "numeric",
+                      })}
+                    </span>
+                  </span>
+                  {href && <ArrowUpRight size={16} className="favorite-go shrink-0" aria-hidden="true" />}
+                </>
+              )
+              return href ? (
+                <Link key={entry.id} href={href} aria-label={`Open ${lecture.title}`} className="recent-card">
+                  {content}
+                </Link>
+              ) : (
+                <div key={entry.id} className="recent-card">{content}</div>
+              )
+            })}
         </div>
       )}
     </div>

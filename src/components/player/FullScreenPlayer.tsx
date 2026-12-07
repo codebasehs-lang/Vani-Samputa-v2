@@ -44,7 +44,9 @@ export function FullScreenPlayer() {
     pause, resume, seek, setSpeed, setVolume, playNext,
     closeFullScreen, isFullScreen,
     reorderQueue, removeFromQueue, setSleepTimer,
+    playlistTracks, playlistLoading, playlistError, loadPlaylist, playPlaylist,
   } = usePlayerStore()
+  const addedTracks = queue.filter((track) => !playlistTracks.some((item) => item.id === track.id))
   const duration =
     liveDuration ||
     (currentTrack ? trackProgress[currentTrack.id]?.duration || currentTrack.duration || 0 : 0)
@@ -367,7 +369,7 @@ export function FullScreenPlayer() {
                 >
                   <ListMusic size={14} />
                   Queue
-                  {queue.length > 0 && <span className="fsp-chip-count">{queue.length}</span>}
+                  {playlistTracks.length + addedTracks.length > 0 && <span className="fsp-chip-count">{playlistTracks.length + addedTracks.length}</span>}
                 </button>
 
                 <button onClick={shareTrack} className="fsp-chip">
@@ -386,29 +388,54 @@ export function FullScreenPlayer() {
                     className="overflow-hidden"
                   >
                     <div className="fsp-panel max-h-56 overflow-y-auto !p-2">
-                      <p className="fsp-label px-2 pb-1.5 pt-1">Up next</p>
-                      {queue.length === 0 ? (
-                        <p className="fsp-time-muted py-4 text-center text-xs">Queue is empty</p>
-                      ) : (
-                        <DndContext
-                          sensors={sensors}
-                          collisionDetection={closestCenter}
-                          onDragEnd={handleDragEnd}
+                      <p className="fsp-label px-2 pb-1.5 pt-1">{playlistTracks.length ? "Playlist lectures" : "Queue"}</p>
+                      {playlistLoading && <p role="status" className="fsp-time-muted py-4 text-center text-xs">Loading playlist lectures…</p>}
+                      {playlistError && (
+                        <div role="alert" className="fsp-time-muted px-2 py-3 text-center text-xs">
+                          <p>{playlistError}</p>
+                          <button onClick={() => void loadPlaylist()} className="fsp-chip mt-2">Retry</button>
+                        </div>
+                      )}
+                      {playlistTracks.map((track, i) => (
+                        <button
+                          key={track.id}
+                          onClick={() => track.id === currentTrack.id ? resume() : playPlaylist(playlistTracks, track.id)}
+                          className="fsp-queue-item w-full text-left"
+                          data-active={track.id === currentTrack.id ? "true" : undefined}
+                          aria-current={track.id === currentTrack.id ? "true" : undefined}
+                          aria-label={`Play ${track.title}`}
                         >
-                          <SortableContext
-                            items={queue.map((t) => t.id)}
-                            strategy={verticalListSortingStrategy}
+                          <span className="fsp-queue-index">{i + 1}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium">{track.title}</span>
+                          {track.id === currentTrack.id && <span className="shrink-0 text-[10px] font-semibold">Now playing</span>}
+                        </button>
+                      ))}
+                      {!playlistLoading && !playlistError && playlistTracks.length === 0 && addedTracks.length === 0 && (
+                        <p className="fsp-time-muted py-4 text-center text-xs">Queue is empty</p>
+                      )}
+                      {addedTracks.length > 0 && (
+                        <>
+                          <p className="fsp-label px-2 pb-1.5 pt-3">Added to queue</p>
+                          <DndContext
+                            sensors={sensors}
+                            collisionDetection={closestCenter}
+                            onDragEnd={handleDragEnd}
                           >
-                            {queue.map((track, i) => (
-                              <SortableQueueItem
-                                key={track.id}
-                                index={i + 1}
-                                track={track}
-                                onRemove={() => removeFromQueue(track.id)}
-                              />
-                            ))}
-                          </SortableContext>
-                        </DndContext>
+                            <SortableContext
+                              items={addedTracks.map((t) => t.id)}
+                              strategy={verticalListSortingStrategy}
+                            >
+                              {addedTracks.map((track, i) => (
+                                <SortableQueueItem
+                                  key={track.id}
+                                  index={i + 1}
+                                  track={track}
+                                  onRemove={() => removeFromQueue(track.id)}
+                                />
+                              ))}
+                            </SortableContext>
+                          </DndContext>
+                        </>
                       )}
                     </div>
                   </motion.div>

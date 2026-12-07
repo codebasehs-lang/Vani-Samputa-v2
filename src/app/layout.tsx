@@ -22,6 +22,10 @@ html[data-pwa-launch] .pwa-splash-boot {
   width: 100%; height: 100%; background-color: #101327; visibility: visible;
 }`;
 
+// Mirrors ThemeToggle's resolveInitialTheme before first paint, so dark-mode
+// users don't flash (or download) light-only assets such as page murals.
+const themeBootScript = `try{var t=localStorage.getItem("vs-theme");if(t!=="dark"&&t!=="light")t="light";document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
+
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const crimson = Crimson_Text({
   variable: "--font-crimson",
@@ -74,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: pwaLaunchStyles }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: pwaLaunchScript }} />
       </head>
       <body className={`${inter.variable} ${crimson.variable} ${devanagari.variable} min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]`}>

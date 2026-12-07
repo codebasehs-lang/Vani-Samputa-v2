@@ -35,27 +35,28 @@ export function InstallPrompt() {
 
   return (
     <aside
-      className="surface-panel fixed inset-x-4 bottom-24 z-40 flex items-center gap-3 p-4 md:inset-x-auto md:right-6 md:w-96"
+      className="install-card fixed inset-x-4 bottom-24 z-40 flex items-center gap-3 p-4 md:inset-x-auto md:right-6 md:w-[25rem]"
       aria-label="Install Vani Samputa"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--accent-fg)]" style={{ background: "var(--accent)" }}>
+      <span className="now-card-glow" aria-hidden="true" />
+      <div className="install-card-icon relative">
         <Download size={20} strokeWidth={2.5} />
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-iast text-sm font-semibold text-[var(--foreground)]">Keep Vāṇī Saṃpuṭa close</p>
-        <p className="mt-0.5 text-xs text-[var(--muted)]">Install the app for quicker access.</p>
+      <div className="relative min-w-0 flex-1">
+        <p className="install-card-title font-iast text-sm font-semibold">Keep Vāṇī Saṃpuṭa close</p>
+        <p className="install-card-text mt-0.5 text-xs">Install the app for quicker access.</p>
       </div>
       <button
         type="button"
         onClick={install}
-        className="btn-accent shrink-0 px-3 py-1.5 text-xs"
+        className="btn-gold relative shrink-0 px-4 py-1.5 text-xs"
       >
         Install
       </button>
       <button
         type="button"
         onClick={() => setVisible(false)}
-        className="icon-btn inline-flex shrink-0 items-center justify-center p-1"
+        className="install-card-close relative inline-flex shrink-0 items-center justify-center p-1"
         aria-label="Dismiss install prompt"
       >
         <X size={18} />

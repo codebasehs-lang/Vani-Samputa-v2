@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { revalidatePath } from "next/cache"
 
 async function getUser() {
   const session = await auth()
@@ -32,9 +33,11 @@ export async function POST(request: NextRequest) {
 
   if (existing) {
     await prisma.userPlaylistFavorite.delete({ where: { id: existing.id } })
-    return NextResponse.json({ favorited: false })
+  } else {
+    await prisma.userPlaylistFavorite.create({ data: { userId: user.id, playlistId } })
   }
 
-  await prisma.userPlaylistFavorite.create({ data: { userId: user.id, playlistId } })
-  return NextResponse.json({ favorited: true })
+  revalidatePath("/favorites")
+  revalidatePath("/profile")
+  return NextResponse.json({ favorited: !existing })
 }

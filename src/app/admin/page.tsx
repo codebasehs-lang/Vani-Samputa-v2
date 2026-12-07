@@ -72,7 +72,7 @@ export default async function AdminDashboard() {
         })}
       </div>
 
-      <div className="overflow-hidden border-y border-[var(--border)] bg-[var(--surface)]">
+      <div className="surface-panel overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-5">
           <h2 className="text-sm font-semibold text-[var(--foreground)]">Recently added</h2>
           <Link href="/admin/lectures" className="flex items-center gap-1 text-xs font-semibold text-[var(--accent)]">All lectures<ArrowUpRight size={14} /></Link>

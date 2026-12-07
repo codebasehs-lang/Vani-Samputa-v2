@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import type { Metadata } from "next"
-import { Headphones, Languages, Library, ListMusic, Video } from "lucide-react"
+import { Headphones, Languages, ListMusic, Video } from "lucide-react"
 import { PageHeader } from "@/components/PageHeader"
 import { ExploreTile, LanguageCards } from "@/components/browse/LanguageCards"
 
@@ -36,9 +36,8 @@ export default async function AudioPage() {
 
       <LanguageCards base="/audio" counts={counts} />
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+      <div className="mt-8 grid gap-3">
         <ExploreTile href="/video" icon={Video} title="Prefer to watch?" text="Browse video lectures" />
-        <ExploreTile href="/lectures" icon={Library} title="Standalone lectures" text="Talks outside any playlist" />
       </div>
     </div>
   )

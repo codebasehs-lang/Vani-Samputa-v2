@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { prisma } from "@/lib/prisma"
 import { ABOUT_SLUGS } from "@/lib/aboutContent"
 import { PageHeader } from "@/components/PageHeader"
+import { AboutDevotionalSection } from "@/components/about/AboutDevotionalSection"
 import { ExternalLink, Flower2 } from "lucide-react"
 
 export const metadata: Metadata = { title: "About" }
@@ -37,7 +38,8 @@ export default async function AboutPage() {
   })
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="pb-10">
+      <AboutDevotionalSection slug="about-hero" variant="hero" className="pt-10">
       <PageHeader
         align="center"
         icon={Flower2}
@@ -52,6 +54,7 @@ export default async function AboutPage() {
           About content is not available yet. Run db seed to load initial sections.
         </div>
       )}
+      </AboutDevotionalSection>
 
       <div className="space-y-10">
         {ordered.map((article, index) => {
@@ -59,7 +62,8 @@ export default async function AboutPage() {
           const paragraphs = splitParagraphs(article.body)
 
           return (
-            <section key={article.slug} className="about-section" data-reverse={reverse}>
+            <AboutDevotionalSection key={article.slug} slug={article.slug}>
+            <section className="about-section" data-reverse={reverse}>
               <div className="min-w-0">
                 <h2 className="about-title">{article.title}</h2>
                 <div className="reading-rule" />
@@ -91,12 +95,15 @@ export default async function AboutPage() {
                 </div>
               </div>
             </section>
+            </AboutDevotionalSection>
           )
         })}
       </div>
 
       {ordered.length > 0 && (
-        <div className="about-divider mt-12 text-lg italic" style={{ fontFamily: "var(--font-crimson), Georgia, serif" }} aria-hidden="true">✦ śrī guru-gaurāṅga jayataḥ ✦</div>
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="about-divider mt-12 text-lg italic" style={{ fontFamily: "var(--font-crimson), Georgia, serif" }} aria-hidden="true">✦ śrī guru-gaurāṅga jayataḥ ✦</div>
+        </div>
       )}
     </div>
   )

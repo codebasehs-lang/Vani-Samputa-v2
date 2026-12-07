@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
+import { toast } from "sonner"
 
 export type Track = {
   id: string
@@ -20,6 +21,9 @@ type PlayerState = {
   speed: number
   volume: number
   queue: Track[]
+  playlistTracks: Track[]
+  playlistLoading: boolean
+  playlistError: string | null
   history: Track[]
   trackProgress: Record<string, { positionS: number; duration: number }>
   isFullScreen: boolean
@@ -32,6 +36,7 @@ type PlayerState = {
   play: (track: Track, positionS?: number) => void
   playSingle: (track: Track, positionS?: number) => void
   playPlaylist: (tracks: Track[], trackId: string, positionS?: number) => void
+  loadPlaylist: () => Promise<void>
   setPlaylistCover: (playlistId: string, coverUrl: string | null) => void
   finishTrack: (trackId: string) => void
   pause: () => void
@@ -56,6 +61,8 @@ type PlayerState = {
   setVideoProgress: (lectureId: string, pct: number) => void
 }
 
+let playlistRequest = 0
+
 export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => ({
@@ -66,6 +73,9 @@ export const usePlayerStore = create<PlayerState>()(
       speed: 1,
       volume: 1,
       queue: [],
+      playlistTracks: [],
+      playlistLoading: false,
+      playlistError: null,
       history: [],
       trackProgress: {},
       isFullScreen: false,
@@ -76,6 +86,7 @@ export const usePlayerStore = create<PlayerState>()(
       sleepTimerEnd: null,
 
       play(track, positionS = 0) {
+        playlistRequest++
         set((s) => ({
           currentTrack: track,
           isPlaying: true,
@@ -84,23 +95,50 @@ export const usePlayerStore = create<PlayerState>()(
           requestedPositionS: null,
           isMiniPlayer: true,
           isVideoMini: track.mediaType === "VIDEO",
+          playlistTracks: s.playlistTracks.some((item) => item.id === track.id) ? s.playlistTracks : [],
+          playlistLoading: false,
+          playlistError: null,
           // prepend to history, dedup by id, cap at 20
           history: [track, ...s.history.filter((t) => t.id !== track.id)].slice(0, 20),
         }))
+        void get().loadPlaylist()
       },
-      // For lectures started outside their playlist page: the queue still holds
-      // the previous playlist's remaining lectures, so drop it.
       playSingle(track, positionS = 0) {
-        set({ queue: [] })
+        set({ queue: [], playlistTracks: [] })
         get().play(track, positionS)
       },
       playPlaylist(tracks, trackId, positionS = 0) {
         const index = tracks.findIndex((track) => track.id === trackId)
         if (index < 0) throw new Error("Selected lecture is not in the playlist")
         const isCurrent = get().currentTrack?.id === trackId
-        set({ queue: tracks.slice(index + 1) })
+        set({ queue: tracks.slice(index + 1), playlistTracks: tracks })
         get().play(tracks[index], positionS)
         if (isCurrent) get().seek(positionS)
+      },
+      async loadPlaylist() {
+        const { currentTrack, playlistTracks, playlistLoading } = get()
+        if (!currentTrack?.playlistId || playlistTracks.length || playlistLoading) return
+        const request = ++playlistRequest
+        set({ playlistLoading: true, playlistError: null })
+        try {
+          const response = await fetch(`/api/playlists/${encodeURIComponent(currentTrack.playlistId)}/tracks`)
+          if (!response.ok) throw new Error("Could not load playlist lectures.")
+          const tracks: Track[] = await response.json()
+          const index = tracks.findIndex((track) => track.id === currentTrack.id)
+          if (index < 0) throw new Error("The playing lecture is no longer in this playlist.")
+          if (request !== playlistRequest) return
+          set((state) => ({
+            playlistTracks: tracks,
+            queue: [...tracks.slice(index + 1), ...state.queue.filter((queued) => !tracks.some((track) => track.id === queued.id))],
+            playlistLoading: false,
+          }))
+        } catch (error) {
+          if (request !== playlistRequest) return
+          const message = error instanceof Error ? error.message : "Could not load playlist lectures."
+          console.error("Could not load the playback playlist.", error)
+          set({ playlistLoading: false, playlistError: message })
+          toast.error(message)
+        }
       },
       setPlaylistCover(playlistId, coverUrl) {
         const cover = coverUrl || undefined
@@ -110,6 +148,7 @@ export const usePlayerStore = create<PlayerState>()(
         set((state) => ({
           currentTrack: state.currentTrack ? update(state.currentTrack) : null,
           queue: state.queue.map(update),
+          playlistTracks: state.playlistTracks.map(update),
           history: state.history.map(update),
         }))
       },
@@ -125,6 +164,7 @@ export const usePlayerStore = create<PlayerState>()(
         set({ isPlaying: false })
       },
       stop() {
+        playlistRequest++
         set({
           currentTrack: null,
           isPlaying: false,
@@ -134,6 +174,10 @@ export const usePlayerStore = create<PlayerState>()(
           isFullScreen: false,
           isMiniPlayer: false,
           isVideoMini: false,
+          queue: [],
+          playlistTracks: [],
+          playlistLoading: false,
+          playlistError: null,
         })
       },
       resume() {
@@ -142,6 +186,7 @@ export const usePlayerStore = create<PlayerState>()(
           isMiniPlayer: s.currentTrack?.mediaType === "AUDIO" ? true : s.isMiniPlayer,
           isVideoMini: s.currentTrack?.mediaType === "VIDEO" ? true : s.isVideoMini,
         }))
+        void get().loadPlaylist()
       },
       seek(positionS) {
         get().setPosition(positionS)
@@ -217,6 +262,7 @@ export const usePlayerStore = create<PlayerState>()(
       },
       openFullScreen() {
         set({ isFullScreen: true })
+        void get().loadPlaylist()
       },
       closeFullScreen() {
         set({ isFullScreen: false })
@@ -243,6 +289,7 @@ export const usePlayerStore = create<PlayerState>()(
         speed: s.speed,
         volume: s.volume,
         queue: s.queue,
+        playlistTracks: s.playlistTracks,
         history: s.history,
         trackProgress: s.trackProgress,
         videoProgressMap: s.videoProgressMap,

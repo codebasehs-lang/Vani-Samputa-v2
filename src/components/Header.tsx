@@ -6,8 +6,8 @@ import { ADMIN_COLORS } from "@/lib/adminColors"
 import { usePlayerStore } from "@/store/playerStore"
 import { AnimatePresence, motion } from "framer-motion"
 import {
-  BookOpen, CalendarDays, ChevronRight, CircleUserRound, ExternalLink, Headphones, House,
-  Info, Library, LogIn, LogOut, Menu, Newspaper, Radio, Video, X,
+  BookOpen, CalendarDays, ChevronRight, CircleUserRound, ExternalLink, Headphones, Heart, House,
+  Info, LogIn, LogOut, Menu, Newspaper, Radio, Video, X,
   type LucideIcon,
 } from "lucide-react"
 import { signOut, useSession } from "next-auth/react"
@@ -22,7 +22,6 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   Home: House,
   Audio: Headphones,
   Video: Video,
-  Lectures: Library,
   Articles: Newspaper,
   Programs: CalendarDays,
   Live: Radio,
@@ -34,9 +33,8 @@ const navLinks: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/audio", label: "Audio" },
   { href: "/video", label: "Video" },
-  { href: "/lectures", label: "Lectures" },
   { href: "/articles", label: "Articles" },
-  { href: "/events", label: "Programs" },
+  // { href: "/events", label: "Programs" },
   { href: "/live", label: "Live", live: true },
   { href: "https://books.vanisamputa.com", label: "Books", external: true },
   { href: "/about", label: "About" },
@@ -63,8 +61,8 @@ export function Header() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
-  const isHome = pathname === "/"
   const isAdminRoute = pathname.startsWith("/admin")
+  const changesColorOnScroll = pathname === "/" || pathname === "/about"
   const isActiveLink = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
   const logoHref = currentTrack?.playlistId
     ? `/${currentTrack.mediaType === "AUDIO" ? "audio" : "video"}/playlist/${currentTrack.playlistId}`
@@ -144,7 +142,7 @@ export function Header() {
   return (
     <header
       className="site-header sticky top-0 z-50"
-      data-over-hero={isHome && !scrolled ? "true" : undefined}
+      data-over-hero={!changesColorOnScroll || !scrolled ? "true" : undefined}
       data-scrolled={scrolled ? "true" : undefined}
     >
       <div className="relative flex h-20 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -195,7 +193,19 @@ export function Header() {
 
         {/* Right controls */}
         <div className="flex items-center gap-2.5">
-          <ThemeToggle className="theme-toggle" />
+          {session && (
+            <Link
+              href="/favorites"
+              aria-label="Open favorites"
+              title="Favorites"
+              data-active={pathname.startsWith("/favorites") ? "true" : undefined}
+              aria-current={pathname.startsWith("/favorites") ? "page" : undefined}
+              className="icon-btn inline-flex items-center justify-center p-2"
+            >
+              <Heart size={20} />
+            </Link>
+          )}
+          {/* <ThemeToggle className="theme-toggle" /> */}
 
           {session ? (
             <div className="hidden items-center gap-2 lg:flex">

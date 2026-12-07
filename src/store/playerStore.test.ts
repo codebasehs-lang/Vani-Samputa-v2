@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { after, before, beforeEach, test } from "node:test"
+import { after, afterEach, before, beforeEach, mock, test } from "node:test"
 import type { Track } from "./playerStore"
 
 const audio: Track = { id: "audio", title: "Audio", url: "audio.mp3", mediaType: "AUDIO", duration: 600 }
@@ -46,6 +46,8 @@ beforeEach(() => {
   localSaved.clear()
   sessionSaved.clear()
 })
+
+afterEach(() => mock.restoreAll())
 
 test("recent audio and video resume independently at their last positions", () => {
   const store = usePlayerStore.getState()
@@ -137,6 +139,7 @@ for (const mediaType of ["AUDIO", "VIDEO"] as const) {
     const store = usePlayerStore.getState()
     store.playPlaylist(tracks, tracks[0].id)
     assert.deepEqual(usePlayerStore.getState().queue, tracks.slice(1))
+    assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks)
     store.finishTrack(tracks[0].id)
     assert.equal(usePlayerStore.getState().currentTrack?.id, tracks[1].id)
     assert.equal(usePlayerStore.getState().positionS, 0)
@@ -151,6 +154,7 @@ for (const mediaType of ["AUDIO", "VIDEO"] as const) {
     assert.equal(usePlayerStore.getState().currentTrack?.id, tracks[2].id)
     assert.equal(usePlayerStore.getState().isPlaying, false)
     assert.deepEqual(usePlayerStore.getState().queue, [])
+    assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks, "the full playlist remains visible after completion")
   })
 }
 
@@ -161,6 +165,7 @@ test("selecting a middle lecture replaces stale queue entries with the remaining
   store.playPlaylist(tracks, "second", 42)
   assert.deepEqual(usePlayerStore.getState().queue.map((track) => track.id), ["third"])
   assert.equal(usePlayerStore.getState().positionS, 42)
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks)
   store.finishTrack("second")
   assert.equal(usePlayerStore.getState().currentTrack?.id, "third")
 })
@@ -171,6 +176,7 @@ test("playing a lecture on its own drops the queue left over from another playli
   assert.deepEqual(usePlayerStore.getState().queue.map((track) => track.id), ["second", "third"])
   store.playSingle(video, 30)
   assert.deepEqual(usePlayerStore.getState().queue, [])
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, [])
   assert.equal(usePlayerStore.getState().currentTrack?.id, video.id)
   assert.equal(usePlayerStore.getState().positionS, 30)
   store.finishTrack(video.id)
@@ -184,6 +190,7 @@ test("Play all replaces the queue without duplicates and restarts the current le
   store.setPosition(100)
   store.playPlaylist([audio, video], audio.id)
   assert.deepEqual(usePlayerStore.getState().queue, [video])
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, [audio, video])
   assert.equal(usePlayerStore.getState().positionS, 0)
   assert.equal(usePlayerStore.getState().requestedPositionS, 0)
 })
@@ -228,6 +235,88 @@ test("invalid playlist selection fails explicitly without changing playback", ()
   store.play(audio)
   assert.throws(() => store.playPlaylist([audio], "missing"), /not in the playlist/)
   assert.equal(usePlayerStore.getState().currentTrack?.id, audio.id)
+})
+
+for (const mediaType of ["AUDIO", "VIDEO"] as const) {
+  test(`recent ${mediaType} playback loads the full playlist while preserving resume position`, async () => {
+    const tracks = [1, 2, 3].map((index): Track => ({
+      ...audio, id: `${mediaType}-${index}`, mediaType, playlistId: "recent-playlist",
+    }))
+    mock.method(globalThis, "fetch", async (url: Parameters<typeof fetch>[0]) => {
+      assert.equal(url, "/api/playlists/recent-playlist/tracks")
+      return Response.json(tracks)
+    })
+    const store = usePlayerStore.getState()
+    store.playPlaylist([audio, video], audio.id)
+    store.playSingle(tracks[1], 120)
+    assert.deepEqual(usePlayerStore.getState().queue, [], "old playlist is cleared immediately")
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks)
+    assert.deepEqual(usePlayerStore.getState().queue, [tracks[2]])
+    assert.equal(usePlayerStore.getState().positionS, 120)
+    store.finishTrack(tracks[1].id)
+    assert.equal(usePlayerStore.getState().currentTrack?.id, tracks[2].id)
+    assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks)
+    store.finishTrack(tracks[2].id)
+    assert.equal(usePlayerStore.getState().isPlaying, false)
+  })
+}
+
+test("Continue Listening and opening a restored player load legacy playlist context without restarting playback", async () => {
+  const tracks: Track[] = [1, 2, 3].map((index) => ({ ...audio, id: `saved-${index}`, playlistId: "saved" }))
+  const fetchMock = mock.method(globalThis, "fetch", async () => Response.json(tracks))
+  for (const action of ["resume", "openFullScreen"] as const) {
+    usePlayerStore.setState({ currentTrack: tracks[1], playlistTracks: [], queue: [], positionS: 234, isPlaying: false })
+    usePlayerStore.getState()[action]()
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(usePlayerStore.getState().playlistTracks, tracks)
+    assert.deepEqual(usePlayerStore.getState().queue, [tracks[2]])
+    assert.equal(usePlayerStore.getState().positionS, 234)
+    assert.equal(usePlayerStore.getState().isPlaying, action === "resume")
+  }
+  assert.equal(fetchMock.mock.callCount(), 2)
+})
+
+test("late playlist responses cannot replace a newer playlist or a standalone lecture", async () => {
+  const pending: Array<(response: Response) => void> = []
+  mock.method(globalThis, "fetch", () => new Promise<Response>((resolve) => pending.push(resolve)))
+  const first: Track = { ...audio, playlistId: "first" }
+  const second: Track = { ...video, playlistId: "second" }
+  const store = usePlayerStore.getState()
+  store.playSingle(first)
+  store.playSingle(second)
+  pending[1](Response.json([second]))
+  await new Promise((resolve) => setImmediate(resolve))
+  pending[0](Response.json([first]))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, [second])
+  store.playSingle(first)
+  store.playSingle(audio)
+  pending[2](Response.json([first]))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, [])
+  assert.deepEqual(usePlayerStore.getState().queue, [])
+  assert.equal(usePlayerStore.getState().currentTrack?.id, audio.id)
+})
+
+test("playlist failures are explicit and retryable without interrupting playback", async () => {
+  const track: Track = { ...audio, playlistId: "failed" }
+  let fail = true
+  mock.method(console, "error", () => {})
+  mock.method(globalThis, "fetch", async () => fail
+    ? Response.json({ error: "Unavailable" }, { status: 500 })
+    : Response.json([track]))
+  const store = usePlayerStore.getState()
+  store.playSingle(track, 50)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.match(usePlayerStore.getState().playlistError!, /Could not load/)
+  assert.equal(usePlayerStore.getState().playlistLoading, false)
+  assert.equal(usePlayerStore.getState().isPlaying, true)
+  fail = false
+  await store.loadPlaylist()
+  assert.deepEqual(usePlayerStore.getState().playlistTracks, [track])
+  assert.equal(usePlayerStore.getState().playlistError, null)
+  assert.equal(usePlayerStore.getState().positionS, 50)
 })
 
 test("history and per-track progress survive storage rehydration", async () => {

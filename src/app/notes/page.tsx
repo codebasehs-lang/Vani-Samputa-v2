@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import type { Metadata } from "next"
 import { NotesAccordion } from "@/components/NotesAccordion"
+import { Bookmark, Headphones, NotebookPen, Video } from "lucide-react"
+import Link from "next/link"
+import { PageHeader } from "@/components/PageHeader"
 
 export const metadata: Metadata = { title: "My Notes" }
 
@@ -34,15 +37,34 @@ export default async function NotesPage() {
   )
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="font-serif mb-1 text-2xl font-bold text-[var(--foreground)]">
-        My Notes
-      </h1>
-      <p className="mb-6 text-sm text-[var(--muted)]">{notes.length} notes across {groups.length} lectures</p>
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <PageHeader
+        icon={NotebookPen}
+        eyebrow="Your reflections"
+        title="My Notes"
+        description="Timestamped notes and reflections from the lectures you have saved."
+        crumbs={[{ label: "Home", href: "/" }, { label: "Profile", href: "/profile" }, { label: "Notes" }]}
+        meta={[
+          { label: `${notes.length} ${notes.length === 1 ? "note" : "notes"}`, icon: Bookmark },
+          { label: `${groups.length} ${groups.length === 1 ? "lecture" : "lectures"}`, icon: Headphones },
+        ]}
+      />
 
       {notes.length === 0 ? (
-        <div className="empty-state py-16 text-center text-sm text-[var(--muted)]">
-          Tap the bookmark icon while listening to add a timestamped note.
+        <div className="empty-state flex flex-col items-center gap-4 px-6 py-16 text-center">
+          <span className="lecture-icon h-14 w-14 rounded-2xl"><Bookmark size={24} /></span>
+          <div>
+            <p className="font-serif text-lg font-semibold text-[var(--foreground)]">No notes yet</p>
+            <p className="mt-1 text-sm">Tap the bookmark icon while listening to add a timestamped note.</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/audio" className="btn-gold inline-flex items-center gap-2 px-5 py-2 text-sm">
+              <Headphones size={15} /> Browse Audio
+            </Link>
+            <Link href="/video" className="chip inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold">
+              <Video size={15} /> Watch Video
+            </Link>
+          </div>
         </div>
       ) : (
         <NotesAccordion

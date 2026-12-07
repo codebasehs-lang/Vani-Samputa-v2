@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { revalidatePath } from "next/cache"
 
-async function getUser(req: NextRequest) {
+async function getUser() {
   const session = await auth()
   if (!session?.user?.email) return null
   return prisma.user.findUnique({ where: { email: session.user.email } })
 }
 
-export async function GET(req: NextRequest) {
-  const user = await getUser(req)
+export async function GET() {
+  const user = await getUser()
   if (!user) return NextResponse.json([])
   const favs = await prisma.userFavorite.findMany({
     where: { userId: user.id },
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await getUser(req)
+  const user = await getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const { lectureId } = await req.json() as { lectureId: string }
@@ -30,9 +31,11 @@ export async function POST(req: NextRequest) {
 
   if (existing) {
     await prisma.userFavorite.delete({ where: { userId_lectureId: { userId: user.id, lectureId } } })
-    return NextResponse.json({ favorited: false })
+  } else {
+    await prisma.userFavorite.create({ data: { userId: user.id, lectureId } })
   }
 
-  await prisma.userFavorite.create({ data: { userId: user.id, lectureId } })
-  return NextResponse.json({ favorited: true })
+  revalidatePath("/favorites")
+  revalidatePath("/profile")
+  return NextResponse.json({ favorited: !existing })
 }

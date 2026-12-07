@@ -37,15 +37,32 @@ Run the playlist regression tests without connecting to a database:
 node --test src/app/api/admin/playlists/route.test.mjs src/app/api/admin/lectures/route.test.mjs src/components/admin/AdminPlaylistsTable.test.mjs src/components/admin/PlaylistLectures.test.mjs
 ```
 
+## Favorites
+
+Lecture and playlist hearts save to the signed-in account. When signed in, a
+heart icon in the site header (next to the theme toggle) opens Favorites
+directly. Profile's Favorites
+count includes both types; open Favorites to switch between Lectures and
+Playlists. If only playlists are saved, the Playlists tab opens by default.
+Successful changes refresh saved lists and profile counts; failed saves show
+an error instead of changing the heart.
+
 ## Playback history
 
-Selecting an audio or video lecture queues the remaining lectures in that playlist
+The player's Queue shows every lecture in the current playlist, including earlier
+lectures and the highlighted playing lecture. Select a row to play that lecture.
+This works from playlist pages, Recently Played, and Continue Listening; when needed,
+the playlist is loaded without leaving the current page. Loading failures show a
+Retry button rather than an empty success state. Standalone lectures start with
+an empty queue. Manually added tracks appear separately under Added to queue.
+
+Selecting an audio or video lecture schedules the remaining playlist lectures
 in the displayed order. When a lecture finishes, the next starts automatically;
 playback stops after the last lecture unless more tracks were added to the queue.
 Choosing another lecture replaces the queue with the rest of its playlist, and
 audio Play all restarts from the first lecture without duplicating queued tracks.
-Resuming a lecture from Recently Played, or playing a standalone search result,
-starts it with an empty queue so another playlist's lectures never play next.
+Resuming a lecture from Recently Played loads its own playlist, never the previous
+playlist's remaining lectures. Standalone search results keep the queue empty.
 Video details and the highlighted playlist item follow the currently playing
 lecture, including in audio-only mode. Playlist queues survive page navigation
 and app restarts, but reopening the app does not autoplay. If the browser blocks

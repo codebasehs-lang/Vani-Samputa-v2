@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { Heart } from "lucide-react"
+import { toast } from "sonner"
 
 export function PlaylistFavoriteButton({ playlistId, compact = false }: { playlistId: string; compact?: boolean }) {
   const { data: session } = useSession()
@@ -13,10 +14,19 @@ export function PlaylistFavoriteButton({ playlistId, compact = false }: { playli
 
   useEffect(() => {
     if (!session) return
+    let active = true
     fetch("/api/playlist-favorites")
-      .then((response) => response.json())
-      .then((ids: string[]) => setFavorited(ids.includes(playlistId)))
-      .catch(() => {})
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load playlist favorites.")
+        return response.json()
+      })
+      .then((ids: string[]) => {
+        if (active) setFavorited(ids.includes(playlistId))
+      })
+      .catch(() => {
+        if (active) toast.error("Could not load playlist favorites. Please try again.")
+      })
+    return () => { active = false }
   }, [session, playlistId])
 
   async function toggle() {
@@ -32,9 +42,12 @@ export function PlaylistFavoriteButton({ playlistId, compact = false }: { playli
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ playlistId }),
       })
-      if (!response.ok) return
-      const data = await response.json() as { favorited: boolean }
+      if (!response.ok) throw new Error("Could not update playlist favorites.")
+      const data: { favorited: boolean } = await response.json()
       setFavorited(data.favorited)
+      router.refresh()
+    } catch {
+      toast.error("Could not update playlist favorites. Please try again.")
     } finally {
       setBusy(false)
     }
@@ -45,6 +58,7 @@ export function PlaylistFavoriteButton({ playlistId, compact = false }: { playli
       type="button"
       onClick={toggle}
       disabled={busy}
+      aria-pressed={favorited}
       aria-label={favorited ? "Remove playlist from favorites" : "Add playlist to favorites"}
       title={favorited ? "Remove playlist from favorites" : "Add playlist to favorites"}
       className={compact
