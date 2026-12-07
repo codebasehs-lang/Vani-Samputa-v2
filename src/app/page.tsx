@@ -12,31 +12,40 @@ async function getHomeData() {
   await connection()
   const today = new Date()
 
-  const [audioCount, videoCount, playlistCount, quotes, featuredPlaylists] = await Promise.all([
+  const featuredInclude = {
+    lectures: {
+      orderBy: { sortOrder: "asc" as const },
+      take: 1,
+      select: { thumbnail: true, url: true, mediaType: true },
+    },
+  }
+
+  const [audioCount, videoCount, playlistCount, quotes, audioPlaylists, videoPlaylists] = await Promise.all([
     prisma.lecture.count({ where: { mediaType: "AUDIO" } }),
     prisma.lecture.count({ where: { mediaType: "VIDEO" } }),
     prisma.playlist.count(),
     prisma.dailyVerse.findMany(),
+    // Audio playlists have no YouTube fallback image, so only feature those with a custom cover.
     prisma.playlist.findMany({
-      where: { lectures: { some: {} } },
+      where: { mediaType: "AUDIO", coverUrl: { not: null }, NOT: { coverUrl: "" }, lectures: { some: {} } },
       orderBy: { sortOrder: "asc" },
       take: 12,
-      include: {
-        lectures: {
-          orderBy: { sortOrder: "asc" },
-          take: 1,
-          select: { thumbnail: true, url: true, mediaType: true },
-        },
-      },
+      include: featuredInclude,
+    }),
+    prisma.playlist.findMany({
+      where: { mediaType: "VIDEO", lectures: { some: {} } },
+      orderBy: { sortOrder: "asc" },
+      take: 12,
+      include: featuredInclude,
     }),
   ])
 
   const todayVerse = selectRecurringQuotes(quotes, today.getMonth() + 1, today.getDate())[0] ?? null
-  return { audioCount, videoCount, playlistCount, todayVerse, featuredPlaylists }
+  return { audioCount, videoCount, playlistCount, todayVerse, audioPlaylists, videoPlaylists }
 }
 
 export default async function HomePage() {
-  const { audioCount, videoCount, playlistCount, todayVerse, featuredPlaylists } =
+  const { audioCount, videoCount, playlistCount, todayVerse, audioPlaylists, videoPlaylists } =
     await getHomeData()
 
   return (
@@ -46,7 +55,7 @@ export default async function HomePage() {
       <DailyVerseWidget verse={todayVerse} />
       <ContinueListening />
       <RecentlyPlayed />
-      <FeaturedPlaylists playlists={featuredPlaylists} />
+      <FeaturedPlaylists audio={audioPlaylists} video={videoPlaylists} />
     </div>
   )
 }
