@@ -41,6 +41,13 @@ async function exportArticles() {
     publishedAt: a.publishedAt?.toISOString() ?? null,
     createdAt: a.createdAt.toISOString(),
   }))
+  if (records.length === 0) {
+    // Running export on an empty server would wipe the shared file; refuse instead.
+    console.error("No articles in this database, so nothing was exported and the file was left unchanged.")
+    console.error("On a server, restore the file with `git checkout HEAD -- prisma/data/articles.json` and run `npm run articles:import`.")
+    process.exitCode = 1
+    return
+  }
   await mkdir(path.dirname(DATA_FILE), { recursive: true })
   await writeFile(DATA_FILE, JSON.stringify(records, null, 2) + "\n", "utf8")
   console.log(`Exported ${records.length} articles to ${path.relative(process.cwd(), DATA_FILE)}`)
@@ -48,6 +55,11 @@ async function exportArticles() {
 
 async function importArticles() {
   const records = JSON.parse(await readFile(DATA_FILE, "utf8")) as ArticleRecord[]
+  if (records.length === 0) {
+    console.error(`${path.relative(process.cwd(), DATA_FILE)} has no articles. Restore it with \`git checkout HEAD -- prisma/data/articles.json\`, then import again.`)
+    process.exitCode = 1
+    return
+  }
   const result = { created: 0, updated: 0, reassigned: 0, failed: 0 }
 
   for (const r of records) {

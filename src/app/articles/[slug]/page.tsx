@@ -45,32 +45,38 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   const words = article.body.split(/\s+/).filter(Boolean).length
   const readMinutes = Math.max(1, Math.round(words / 200))
+  const publishedLabel = article.publishedAt
+    ? new Date(article.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
+    : null
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
       <Link href="/articles" className="section-action mb-5">
         <ArrowLeft size={14} /> All articles
       </Link>
-      {coverUrl && (
-        <div className="reading-cover">
+      {coverUrl ? (
+        <header className="reading-cover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={coverUrl} alt="" />
-        </div>
+          {/* The cover artwork already shows the title, so it is only kept for screen readers and SEO. */}
+          <h1 className="sr-only">{article.title}</h1>
+          <div className="reading-cover-meta">
+            <span className="reading-cover-chip reading-cover-chip-eyebrow">Teachings</span>
+            {publishedLabel && <span className="reading-cover-chip"><CalendarDays size={13} />{publishedLabel}</span>}
+            <span className="reading-cover-chip"><Clock size={13} />{readMinutes} min read</span>
+          </div>
+        </header>
+      ) : (
+        <header className="reading-head reading-head-plain">
+          <p className="section-eyebrow mb-2">Teachings</p>
+          <h1 className="reading-title">{article.title}</h1>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {publishedLabel && <span className="event-meta"><CalendarDays size={13} />{publishedLabel}</span>}
+            <span className="event-meta"><Clock size={13} />{readMinutes} min read</span>
+          </div>
+          <div className="reading-rule" />
+        </header>
       )}
-      <header className={`reading-head ${coverUrl ? "" : "reading-head-plain"}`}>
-        <p className="section-eyebrow mb-2">Teachings</p>
-        <h1 className="reading-title">{article.title}</h1>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {article.publishedAt && (
-            <span className="event-meta">
-              <CalendarDays size={13} />
-              {new Date(article.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
-            </span>
-          )}
-          <span className="event-meta"><Clock size={13} />{readMinutes} min read</span>
-        </div>
-        <div className="reading-rule" />
-      </header>
       <div className="reading-paper">
         <div className="prose-vani">{renderMarkdown(article.body)}</div>
         <div className="about-divider mt-10" aria-hidden="true">✦</div>
