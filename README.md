@@ -50,6 +50,16 @@ visible. The footer is hidden on mobile and in the admin workspace; the header
 navigation is unchanged.
 Telegram uses the public handle `@HHHALADHARASWAMIAUDIOLECTURE`.
 
+## Articles and article images
+
+Article cover images live in `public/images/articles/<articleId>.(webp|jpg|png)` and are matched by article ID.
+To copy articles to another database (for example the VPS) with the same IDs:
+
+1. Locally: `npm run articles:export` writes all articles (except `about-*`) to `prisma/data/articles.json`.
+2. Commit/copy that file and the `public/images/articles/` folder to the server.
+3. On the server: `npm run articles:import` creates missing articles with the same IDs, updates existing ones,
+   and switches an article with the same slug but a different ID to the shared ID. Articles not in the file are left unchanged.
+
 ## Favorites
 
 Lecture and playlist hearts save to the signed-in account. When signed in, a

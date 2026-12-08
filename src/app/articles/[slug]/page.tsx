@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Clock } from "lucide-react"
 import type { Metadata } from "next"
 import { prisma } from "@/lib/prisma"
 import { isAboutSlug } from "@/lib/aboutContent"
+import { listArticleImages, resolveArticleCover } from "@/lib/articleImages"
 
 function renderInline(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
@@ -40,6 +41,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     where: { slug, publishedAt: { not: null, lte: new Date() } },
   })
   if (!article) notFound()
+  const coverUrl = resolveArticleCover(article, await listArticleImages())
 
   const words = article.body.split(/\s+/).filter(Boolean).length
   const readMinutes = Math.max(1, Math.round(words / 200))
@@ -49,13 +51,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <Link href="/articles" className="section-action mb-5">
         <ArrowLeft size={14} /> All articles
       </Link>
-      {article.coverUrl && (
+      {coverUrl && (
         <div className="reading-cover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={article.coverUrl} alt="" />
+          <img src={coverUrl} alt="" />
         </div>
       )}
-      <header className={`reading-head ${article.coverUrl ? "" : "reading-head-plain"}`}>
+      <header className={`reading-head ${coverUrl ? "" : "reading-head-plain"}`}>
         <p className="section-eyebrow mb-2">Teachings</p>
         <h1 className="reading-title">{article.title}</h1>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -69,8 +71,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </div>
         <div className="reading-rule" />
       </header>
-      <div className="prose-vani px-1 sm:px-2">{renderMarkdown(article.body)}</div>
-      <div className="about-divider mt-12" aria-hidden="true">✦</div>
+      <div className="reading-paper">
+        <div className="prose-vani">{renderMarkdown(article.body)}</div>
+        <div className="about-divider mt-10" aria-hidden="true">✦</div>
+      </div>
     </article>
   )
 }

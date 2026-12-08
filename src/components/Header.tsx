@@ -206,6 +206,7 @@ export function Header() {
             </Link>
           )}
           {/* <ThemeToggle className="theme-toggle" /> */}
+          <ThemeToggle className="theme-toggle h-10 w-10 lg:hidden" />
 
           {session ? (
             <div className="hidden items-center gap-2 lg:flex">
