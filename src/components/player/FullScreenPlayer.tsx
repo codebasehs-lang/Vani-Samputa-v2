@@ -1,6 +1,7 @@
 "use client"
 
 import { LectureThumbnail } from "@/components/LectureThumbnail"
+import { LectureFeedbackButton } from "@/components/LectureFeedbackButton"
 import { NotebookOverlay } from "@/components/player/NotebookOverlay"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { usePlayerStore, type Track } from "@/store/playerStore"
@@ -375,6 +376,8 @@ export function FullScreenPlayer() {
                 <button onClick={shareTrack} className="fsp-chip">
                   <Share2 size={14} /> {shareLabel}
                 </button>
+
+                <LectureFeedbackButton lectureId={currentTrack.id} lectureTitle={currentTrack.title} className="fsp-chip" />
               </div>
 
               {/* Queue panel (dnd-kit) */}

@@ -25,7 +25,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           OR: [{ title: { contains: word } }, { excerpt: { contains: word } }, { body: { contains: word } }],
         })),
       },
-      orderBy: { publishedAt: "desc" },
+      orderBy: [{ title: "asc" }, { slug: "asc" }],
       select: { id: true, slug: true, title: true, excerpt: true, coverUrl: true, publishedAt: true },
     }),
     prisma.article.count({ where: published }),

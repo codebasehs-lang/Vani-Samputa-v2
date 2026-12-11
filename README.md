@@ -50,7 +50,16 @@ visible. The footer is hidden on mobile and in the admin workspace; the header
 navigation is unchanged.
 Telegram uses the public handle `@HHHALADHARASWAMIAUDIOLECTURE`.
 
+## Floating video player
+
+When a video keeps playing after leaving its page, it appears in a floating
+player. Drag its title or control bar to move it anywhere in the window; it
+stays on-screen when the window or player size changes. Double-click the title
+to return it to the bottom-right corner.
+
 ## Articles and article images
+
+Paste a full YouTube URL into the article body to make it a clickable link that opens in a new tab.
 
 Article cover images live in `public/images/articles/<articleId>.(webp|jpg|png)` and are matched by article ID.
 To copy articles to another database (for example the VPS) with the same IDs:
@@ -69,6 +78,23 @@ count includes both types; open Favorites to switch between Lectures and
 Playlists. If only playlists are saved, the Playlists tab opens by default.
 Successful changes refresh saved lists and profile counts; failed saves show
 an error instead of changing the heart.
+
+## Lecture feedback
+
+Every audio lecture (full-screen player) and video lecture (title panel) has a
+**Feedback** button. Signed-in listeners can pick a category (title/date/place,
+audio/video quality, transcript, wrong playlist or order, other), write a
+suggestion, and optionally attach the current playback time. Signed-out
+visitors are asked to sign in. Each user can send up to 10 suggestions an hour.
+
+Admins review submissions in **Admin → Lecture Feedback** (`/admin/feedback`),
+filter by Open / Resolved / All, mark items resolved, reopen them or delete them.
+**Open in playlist** jumps to `/admin/playlists?playlist=…&lecture=…`, which
+expands the playlist, highlights the lecture and opens its editor. A lecture
+that isn't in a playlist opens `/admin/lectures?lecture=…` instead.
+
+The feature adds the `LectureFeedback` table, so run `npx prisma db push` (or
+your migration step) in each environment before deploying.
 
 ## Playback history
 

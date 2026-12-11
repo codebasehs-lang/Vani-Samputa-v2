@@ -26,7 +26,17 @@ function timestampFromLine(line: string) {
   return match ? Number(match[1]) * 60 + Number(match[2]) : 0
 }
 
-export function TranscriptSearch({ lectures, playlistId, playlistCoverUrl }: { lectures: TranscriptLecture[]; playlistId: string; playlistCoverUrl?: string | null }) {
+export function TranscriptSearch({
+  lectures,
+  playlistId,
+  playlistCoverUrl,
+  className = "",
+}: {
+  lectures: TranscriptLecture[]
+  playlistId: string
+  playlistCoverUrl?: string | null
+  className?: string
+}) {
   const [query, setQuery] = useState("")
   const { playPlaylist } = usePlayerStore()
   const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -58,10 +68,15 @@ export function TranscriptSearch({ lectures, playlistId, playlistCoverUrl }: { l
   }
 
   return (
-    <section className="mt-10 border-t border-[var(--border)] pt-6" aria-labelledby="transcript-search-title">
-      <div className="mb-3">
-        <h2 id="transcript-search-title" className="text-lg font-semibold text-[var(--foreground)]">Search transcripts</h2>
-        <p className="mt-1 text-xs text-[var(--muted)]">Find a phrase across the lectures in this playlist.</p>
+    <section className={`surface-panel mt-8 p-4 sm:p-6 ${className}`} aria-labelledby="transcript-search-title">
+      <div className="mb-4 flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]" aria-hidden="true">
+          <Search size={20} />
+        </span>
+        <div>
+          <h2 id="transcript-search-title" className="text-lg font-semibold text-[var(--foreground)]">Search transcripts</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">Find a phrase across the lectures in this playlist.</p>
+        </div>
       </div>
       <label className="relative block">
         <Search size={16} className="pointer-events-none absolute left-3 top-3 text-[var(--muted)]" />

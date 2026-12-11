@@ -97,13 +97,6 @@ body {
 
 .site-footer {
   --footer-muted: color-mix(in srgb, var(--foreground) 75%, var(--surface));
-  background-color: var(--surface);
-  background-image: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--accent) 15%, var(--surface)),
-    color-mix(in srgb, var(--lotus-pink) 16%, var(--surface)) 52%,
-    color-mix(in srgb, var(--gold) 19%, var(--surface))
-  );
 }
 
 @media (min-width: 768px) {
@@ -2479,6 +2472,23 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+.vpip-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.vpip[data-dragging="true"],
+.vpip[data-dragging="true"] .vpip-handle {
+  cursor: grabbing;
+}
+
+/* The YouTube iframe would otherwise swallow pointer events mid-drag. */
+.vpip[data-dragging="true"] .vpip-frame {
+  pointer-events: none;
+}
+
 .vpip-glow {
   position: absolute;
   inset: 0;
@@ -4126,6 +4136,21 @@ a.admin-stat:hover {
   box-shadow:
     0 18px 40px color-mix(in oklab, var(--accent) 8%, transparent),
     inset 0 1px 0 color-mix(in oklab, #ffffff 60%, transparent);
+}
+
+.surface-pastel {
+  --muted: color-mix(in srgb, var(--foreground) 75%, var(--surface));
+}
+
+.site-footer,
+.surface-pastel {
+  background-color: var(--surface);
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 15%, var(--surface)),
+    color-mix(in srgb, var(--lotus-pink) 16%, var(--surface)) 52%,
+    color-mix(in srgb, var(--gold) 19%, var(--surface))
+  );
 }
 
 .field-input,
@@ -6065,6 +6090,16 @@ textarea:focus-visible {
 }
 
 .prose-vani strong {
+  color: var(--foreground);
+}
+
+.prose-vani a {
+  color: color-mix(in srgb, var(--accent) 80%, var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.prose-vani a:hover {
   color: var(--foreground);
 }
 

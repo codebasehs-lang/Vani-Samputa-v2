@@ -14,12 +14,12 @@ type Lecture = EditableLecture & {
   createdAt: Date
 }
 
-export function AdminLecturesTable({ lectures }: { lectures: Lecture[] }) {
+export function AdminLecturesTable({ lectures, focusId }: { lectures: Lecture[]; focusId?: string }) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [editing, setEditing] = useState<Lecture | null>(null)
+  const [editing, setEditing] = useState<Lecture | null>(() => lectures.find((l) => l.id === focusId) ?? null)
 
   const allSelected = lectures.length > 0 && selected.size === lectures.length
 
@@ -104,7 +104,7 @@ export function AdminLecturesTable({ lectures }: { lectures: Lecture[] }) {
               </tr>
             )}
             {lectures.map((l) => (
-              <tr key={l.id} className="transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.03]">
+              <tr key={l.id} aria-current={l.id === focusId ? "true" : undefined} className={`transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.03] ${l.id === focusId ? "bg-[var(--accent)]/10" : ""}`}>
                 <td className="px-4 py-2.5">
                   <input
                     type="checkbox"

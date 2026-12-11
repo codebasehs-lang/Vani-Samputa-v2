@@ -6,7 +6,10 @@ import type { Metadata } from "next"
 
 export const metadata: Metadata = { title: "Playlists" }
 
-export default function AdminPlaylistsPage() {
+export default async function AdminPlaylistsPage(
+  { searchParams }: { searchParams: Promise<{ playlist?: string; lecture?: string }> }
+) {
+  const { playlist, lecture } = await searchParams
   return (
     <div>
       <AdminPageHeader title="Playlists" section="Library" Icon={ListMusic} color={ADMIN_COLORS.lectures} />
@@ -15,7 +18,7 @@ export default function AdminPlaylistsPage() {
         affects that lecture — change a playlist&apos;s tags here to move it between sections.
         Use Thumbnail to upload an image or set an image URL for a playlist.
       </p>
-      <AdminPlaylistsTable />
+      <AdminPlaylistsTable focusPlaylistId={playlist} focusLectureId={lecture} />
     </div>
   )
 }

@@ -7,15 +7,28 @@ import { extractYouTubeId } from "@/lib/youtube"
 import { ExternalLink, Pencil, Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 
-export function PlaylistLectures({ playlist, onCountChange }: {
+export function PlaylistLectures({ playlist, onCountChange, focusLectureId }: {
   playlist: LecturePlaylist
   onCountChange: (id: string, count: number) => void
+  focusLectureId?: string
 }) {
   const [lectures, setLectures] = useState<EditableLecture[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [revision, setRevision] = useState(0)
   const [editor, setEditor] = useState<{ lecture: EditableLecture | null } | null>(null)
+  const [pendingFocusId, setPendingFocusId] = useState(focusLectureId)
+
+  useEffect(() => {
+    if (loading || !pendingFocusId) return
+    const lecture = lectures.find((l) => l.id === pendingFocusId)
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time deep link from Lecture Feedback opens the editor */
+    setPendingFocusId(undefined)
+    if (!lecture) return
+    document.getElementById(`playlist-lecture-${lecture.id}`)?.scrollIntoView({ block: "center" })
+    setEditor({ lecture })
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [loading, lectures, pendingFocusId])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -80,7 +93,12 @@ export function PlaylistLectures({ playlist, onCountChange }: {
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
             {lectures.map((lecture) => (
-              <tr key={lecture.id}>
+              <tr
+                key={lecture.id}
+                id={`playlist-lecture-${lecture.id}`}
+                className={lecture.id === focusLectureId ? "bg-[var(--accent)]/10" : undefined}
+                aria-current={lecture.id === focusLectureId ? "true" : undefined}
+              >
                 <td className="px-3 py-2.5 text-[var(--foreground)]">{lecture.title}</td>
                 <td className="px-3 py-2.5 text-[var(--muted)]">{formatDuration(lecture.duration) || "—"}</td>
                 <td className="px-3 py-2.5 text-[var(--muted)]">

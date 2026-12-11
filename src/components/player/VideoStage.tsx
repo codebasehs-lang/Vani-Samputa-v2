@@ -1,7 +1,7 @@
 "use client"
 
 import { createPortal } from "react-dom"
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react"
 import { usePathname } from "next/navigation"
 import { X, Maximize2, Minimize2, PictureInPicture2, Scaling } from "lucide-react"
 import Link from "next/link"
@@ -19,6 +19,19 @@ import {
 } from "@/lib/videoDock"
 
 type PiPWindow = (Window & { document: Document }) | null
+type PipPosition = { left: number; top: number }
+
+const PIP_MARGIN = 8
+
+function clampPipPosition(el: HTMLElement, left: number, top: number): PipPosition {
+  const { clientWidth, clientHeight } = document.documentElement
+  const maxLeft = Math.max(PIP_MARGIN, clientWidth - el.offsetWidth - PIP_MARGIN)
+  const maxTop = Math.max(PIP_MARGIN, clientHeight - el.offsetHeight - PIP_MARGIN)
+  return {
+    left: Math.min(Math.max(left, PIP_MARGIN), maxLeft),
+    top: Math.min(Math.max(top, PIP_MARGIN), maxTop),
+  }
+}
 
 // A single, never-remounted YouTube player is portaled between three possible
 // homes — the docked video-page slot, the floating mini bubble, or a real
@@ -50,6 +63,10 @@ export function VideoStage() {
   })
   const playerRef = useRef<YouTubePlayerHandle>(null)
   const floatingSlotRef = useRef<HTMLDivElement>(null)
+  const floatingRef = useRef<HTMLDivElement>(null)
+  // null = default bottom-right corner; otherwise the user-dragged viewport position.
+  const [pipPosition, setPipPosition] = useState<PipPosition | null>(null)
+  const [isDraggingPip, setIsDraggingPip] = useState(false)
   const [pipWindow, setPipWindow] = useState<PiPWindow>(null)
 
   const dock = useSyncExternalStore(subscribeVideoDock, getVideoDockSnapshot, getVideoDockSnapshot)
@@ -163,6 +180,48 @@ export function VideoStage() {
   // real PiP window without needing direct access to the player instance.
   useEffect(() => onDocumentPiPRequest(() => void openDocumentPiP()), [openDocumentPiP])
 
+  // Keep a dragged player on-screen when the viewport or the player size changes.
+  useEffect(() => {
+    const el = floatingRef.current
+    if (!isFloatingVisible || !el) return
+    const reclamp = () =>
+      setPipPosition((pos) => {
+        if (!pos) return pos
+        const next = clampPipPosition(el, pos.left, pos.top)
+        return next.left === pos.left && next.top === pos.top ? pos : next
+      })
+    const observer = new ResizeObserver(reclamp)
+    observer.observe(el)
+    window.addEventListener("resize", reclamp)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", reclamp)
+    }
+  }, [isFloatingVisible])
+
+  function startPipDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const el = floatingRef.current
+    if (!el || event.button !== 0 || (event.target as Element).closest("button, a")) return
+    event.preventDefault()
+    const handle = event.currentTarget
+    const rect = el.getBoundingClientRect()
+    const offsetX = event.clientX - rect.left
+    const offsetY = event.clientY - rect.top
+    handle.setPointerCapture(event.pointerId)
+    setIsDraggingPip(true)
+
+    const move = (e: PointerEvent) => setPipPosition(clampPipPosition(el, e.clientX - offsetX, e.clientY - offsetY))
+    const end = () => {
+      setIsDraggingPip(false)
+      handle.removeEventListener("pointermove", move)
+      handle.removeEventListener("pointerup", end)
+      handle.removeEventListener("pointercancel", end)
+    }
+    handle.addEventListener("pointermove", move)
+    handle.addEventListener("pointerup", end)
+    handle.addEventListener("pointercancel", end)
+  }
+
   const showPlayer =
     isVideoTrack && Boolean(portalHost) && (isDocked || isFloatingVisible || pipWindow)
 
@@ -185,14 +244,22 @@ export function VideoStage() {
 
       {isFloatingVisible && currentTrack && (
         <div
+          ref={floatingRef}
           className="vpip fixed bottom-20 right-3 z-50 md:bottom-5 md:right-5"
+          style={pipPosition ? { left: pipPosition.left, top: pipPosition.top, right: "auto", bottom: "auto" } : undefined}
           data-size={pipLarge ? "lg" : "sm"}
+          data-dragging={isDraggingPip || undefined}
           role="region"
           aria-label="Floating video player"
         >
           <div className="vpip-glow" aria-hidden="true" />
 
-          <div className="vpip-head">
+          <div
+            className="vpip-head vpip-handle"
+            onPointerDown={startPipDrag}
+            onDoubleClick={() => setPipPosition(null)}
+            title="Drag to move · double-click to reset"
+          >
             <span className="vpip-badge">
               <span className="vpip-dot" aria-hidden="true" />
               Video
@@ -207,7 +274,7 @@ export function VideoStage() {
             </div>
           </div>
 
-          <div className="vpip-bar">
+          <div className="vpip-bar vpip-handle" onPointerDown={startPipDrag}>
             <span className="vpip-time tabular-nums">
               {formatDuration(positionS)}
               {pipDuration > 0 && <span className="vpip-time-muted"> / {formatDuration(pipDuration)}</span>}

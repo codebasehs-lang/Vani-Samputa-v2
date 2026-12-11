@@ -57,7 +57,7 @@ export default async function VideoPlaylistPage(
       </PageHeader>
 
       <VideoGrid lectures={playlist.lectures} playlistId={id} initialVideoId={video} />
-      <TranscriptSearch lectures={playlist.lectures} playlistId={id} />
+      <TranscriptSearch lectures={playlist.lectures} playlistId={id} className="surface-pastel" />
     </div>
   )
 }

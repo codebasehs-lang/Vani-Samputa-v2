@@ -56,7 +56,7 @@ async function optimizePlaylistCover(file: File): Promise<File> {
   }
 }
 
-export function AdminPlaylistsTable() {
+export function AdminPlaylistsTable({ focusPlaylistId, focusLectureId }: { focusPlaylistId?: string; focusLectureId?: string } = {}) {
   const [loading, setLoading] = useState(true)
   const [playlists, setPlaylists] = useState<Playlist[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
@@ -69,7 +69,7 @@ export function AdminPlaylistsTable() {
   const [deleting, setDeleting] = useState<Playlist | null>(null)
   const [editingCover, setEditingCover] = useState<Playlist | null>(null)
   const [busy, setBusy] = useState(false)
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [expanded, setExpanded] = useState<Set<string>>(new Set(focusPlaylistId ? [focusPlaylistId] : []))
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
 
@@ -435,7 +435,11 @@ export function AdminPlaylistsTable() {
                 {expanded.has(playlist.id) && (
                   <tr>
                     <td colSpan={6} className="bg-[var(--surface)]">
-                      <PlaylistLectures playlist={playlist} onCountChange={updateLectureCount} />
+                      <PlaylistLectures
+                        playlist={playlist}
+                        onCountChange={updateLectureCount}
+                        focusLectureId={playlist.id === focusPlaylistId ? focusLectureId : undefined}
+                      />
                     </td>
                   </tr>
                 )}

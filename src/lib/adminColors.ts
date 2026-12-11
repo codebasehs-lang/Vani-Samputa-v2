@@ -11,6 +11,7 @@ export const ADMIN_COLORS = {
   articles: "#087f89", // turquoise
   about: "#516894", // steel blue
   live: "#bc426b", // raspberry
+  feedback: "#7a52c7", // violet
 } as const
 
 export function adminGradient(color: string, angle = 135) {

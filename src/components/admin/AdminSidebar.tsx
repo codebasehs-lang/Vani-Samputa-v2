@@ -8,6 +8,7 @@ import {
   Info,
   LayoutDashboard,
   ListMusic, Menu,
+  MessageSquareWarning,
   Newspaper,
   Quote,
   Radio,
@@ -21,6 +22,7 @@ import { useEffect, useState, type CSSProperties } from "react"
 
 const NAV = [
   { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, color: ADMIN_COLORS.dashboard },
+  { href: "/admin/feedback", label: "Lecture Feedback", Icon: MessageSquareWarning, color: ADMIN_COLORS.feedback },
   { href: "/admin/lectures", label: "Lectures", Icon: BookOpen, color: ADMIN_COLORS.lectures },
   { href: "/admin/playlists", label: "Playlists", Icon: ListMusic, color: ADMIN_COLORS.lectures },
   { href: "/admin/import", label: "Import Excel", Icon: Upload, color: ADMIN_COLORS.import },
@@ -49,7 +51,7 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
     <nav aria-label="Admin navigation" className="admin-nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
       {NAV.map(({ href, label, Icon, color }, index) => {
         const active = pathname === href || (href !== "/admin" && pathname.startsWith(href))
-        const group = index === 0 ? "Workspace" : index === 1 ? "Library" : index === 5 ? "Publishing" : index === 8 ? "Settings" : null
+        const group = index === 0 ? "Workspace" : index === 2 ? "Library" : index === 6 ? "Publishing" : index === 9 ? "Settings" : null
         return (
           <div key={href}>
             {group && <p className={`${index ? "mt-2" : ""} mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]`}>{group}</p>}

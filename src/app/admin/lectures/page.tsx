@@ -9,16 +9,18 @@ import Link from "next/link"
 export const metadata: Metadata = { title: "Lectures" }
 
 export default async function AdminLecturesPage(
-  { searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; dir?: string }> }
+  { searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; dir?: string; lecture?: string }> }
 ) {
-  const { page: pageStr, q, sort, dir } = await searchParams
+  const { page: pageStr, q, sort, dir, lecture: focusId } = await searchParams
   const page = Math.max(1, Number(pageStr ?? 1))
   const take = 30
   const skip = (page - 1) * take
 
-  const where = q
-    ? { title: { contains: q } }
-    : {}
+  const where = focusId
+    ? { id: focusId }
+    : q
+      ? { title: { contains: q } }
+      : {}
 
   const sortField = sort === "title" ? "title" : "createdAt"
   const sortDir = dir === "asc" ? "asc" : "desc"
@@ -86,7 +88,14 @@ export default async function AdminLecturesPage(
         </div>
       </div>
 
-      <AdminLecturesTable lectures={lectures} />
+      {focusId && (
+        <div className="admin-gradient-surface mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm">
+          <p className="text-[var(--foreground)]">Showing the lecture linked from Lecture Feedback.</p>
+          <Link href="/admin/lectures" className="text-xs font-semibold text-[var(--accent)] hover:underline">Show all lectures</Link>
+        </div>
+      )}
+
+      <AdminLecturesTable lectures={lectures} focusId={focusId} />
 
       {/* Pagination */}
       {pages > 1 && (

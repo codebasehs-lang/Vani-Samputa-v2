@@ -1,6 +1,7 @@
 "use client"
 
 import { ShareButton } from "@/components/ShareButton"
+import { LectureFeedbackButton } from "@/components/LectureFeedbackButton"
 import { LectureThumbnail } from "@/components/LectureThumbnail"
 import { extractYouTubeId, youtubeThumbnailUrl } from "@/lib/youtube"
 import { formatDuration } from "@/lib/duration"
@@ -171,8 +172,8 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
             )}
 
             {/* Title + channel row + actions */}
-            <div className="mt-3">
-              <h1 className="text-lg font-semibold text-[var(--foreground)] sm:text-xl">
+            <div className="surface-panel surface-pastel mt-3 p-4 sm:p-5">
+              <h1 className="text-lg font-semibold leading-snug text-[var(--foreground)] sm:text-xl">
                 {activeLecture.title}
               </h1>
               <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -193,7 +194,7 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
                     </p>
                   </div>
                 </div>
-                <div className="ml-auto flex items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center gap-2">
                   <ShareButton
                     href={`/video/playlist/${playlistId}?video=${encodeURIComponent(activeLecture.id)}`}
                     title={activeLecture.title}
@@ -217,12 +218,13 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
                       <PictureInPicture2 size={14} /> PiP
                     </button>
                   )}
+                  <LectureFeedbackButton lectureId={activeLecture.id} lectureTitle={activeLecture.title} />
                 </div>
               </div>
             </div>
 
             {/* Transcript — replaces a comments section */}
-            <div className="surface-panel mt-5 p-4">
+            <div className="surface-panel surface-pastel mt-5 p-4">
               <button
                 onClick={() => setTranscriptVideoId(showTranscript ? null : activeId)}
                 className="flex w-full items-center justify-between gap-2 text-left"
@@ -250,7 +252,7 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
                         className="flex w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-[var(--accent)]/10 disabled:cursor-default disabled:hover:bg-transparent"
                       >
                         {line.timeS !== null && (
-                          <span className="mt-0.5 shrink-0 text-xs font-semibold text-[var(--accent)]">
+                          <span className="mt-0.5 shrink-0 text-xs font-semibold text-[var(--foreground)]">
                             {formatDuration(line.timeS)}
                           </span>
                         )}
@@ -282,7 +284,8 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
                     key={lecture.id}
                     onClick={() => selectVideo(lecture)}
                     data-active={isActive}
-                    className="surface-card group flex gap-2.5 overflow-hidden p-2 text-left"
+                    aria-current={isActive ? "true" : undefined}
+                    className="surface-card surface-pastel group flex gap-2.5 overflow-hidden p-2 text-left"
                   >
                     <div className="relative h-[70px] w-[124px] shrink-0 overflow-hidden rounded-lg">
                       <LectureThumbnail
@@ -306,7 +309,7 @@ export function VideoGrid({ lectures, playlistId, initialVideoId }: { lectures: 
                       )}
                     </div>
                     <p
-                      className={`line-clamp-3 text-xs font-medium ${isActive ? "text-[var(--accent)]" : "text-[var(--foreground)]"}`}
+                      className={`line-clamp-3 text-xs text-[var(--foreground)] ${isActive ? "font-semibold" : "font-medium"}`}
                     >
                       {lecture.title}
                     </p>

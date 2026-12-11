@@ -2,28 +2,10 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, CalendarDays, Clock } from "lucide-react"
 import type { Metadata } from "next"
+import { ArticleBody } from "@/components/ArticleBody"
 import { prisma } from "@/lib/prisma"
 import { isAboutSlug } from "@/lib/aboutContent"
 import { listArticleImages, resolveArticleCover } from "@/lib/articleImages"
-
-function renderInline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**")
-      ? <strong key={index}>{part.slice(2, -2)}</strong>
-      : <span key={index}>{part}</span>
-  )
-}
-
-function renderMarkdown(body: string) {
-  return body.split(/\r?\n/).map((line, index) => {
-    if (!line.trim()) return <div key={index} className="h-4" />
-    if (line.startsWith("### ")) return <h3 key={index} className="mt-6 text-lg font-semibold">{renderInline(line.slice(4))}</h3>
-    if (line.startsWith("## ")) return <h2 key={index} className="mt-8 text-2xl font-semibold">{renderInline(line.slice(3))}</h2>
-    if (line.startsWith("# ")) return <h2 key={index} className="mt-8 text-2xl font-semibold">{renderInline(line.slice(2))}</h2>
-    if (line.startsWith("- ")) return <li key={index} className="ml-5 list-disc leading-7">{renderInline(line.slice(2))}</li>
-    return <p key={index} className="leading-8">{renderInline(line)}</p>
-  })
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
@@ -78,7 +60,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </header>
       )}
       <div className="reading-paper">
-        <div className="prose-vani">{renderMarkdown(article.body)}</div>
+        <ArticleBody body={article.body} />
         <div className="about-divider mt-10" aria-hidden="true">✦</div>
       </div>
     </article>
